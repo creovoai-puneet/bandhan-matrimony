@@ -168,6 +168,7 @@ function RootNavigator() {
               onOpenChat={(profileId) =>
                 navigation.navigate('Chat', { profileId })
               }
+              onOpenPlans={() => navigation.navigate('Plans')}
             />
           )}
         </Stack.Screen>
@@ -179,6 +180,7 @@ function RootNavigator() {
               onOpenProfile={(profileId) =>
                 navigation.navigate('ProfileDetail', { profileId })
               }
+              onOpenPlans={() => navigation.navigate('Plans')}
             />
           )}
         </Stack.Screen>

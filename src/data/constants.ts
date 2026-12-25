@@ -92,9 +92,9 @@ export const PLANS: PlanInfo[] = [
     features: [
       'Unlimited connect requests bhejein',
       'Sabhi mutual matches se unlimited chat',
+      'Private Voice & Video Calling (number hidden)',
       'Search results mein priority boost',
       'Gold badge & contact request access',
-      'Profile visitors ki poori list dekhein',
     ],
   },
   {
@@ -105,7 +105,7 @@ export const PLANS: PlanInfo[] = [
     priceDuration: '6 months · Play Billing / UPI',
     badgeColor: '#D8315B',
     features: [
-      'Gold ke sabhi features shaamil',
+      'Gold ke sabhi features (Voice & Video Call included)',
       'Dedicated relationship advisor (mock)',
       'Top spotlight placement in discovery',
       'Verified Priority Badge highlight',

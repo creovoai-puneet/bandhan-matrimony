@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar } from '../components/Avatar';
 import { VerifiedBadge } from '../components/Badge';
+import { CallModal, CallType } from '../components/CallModal';
 import { SafetyModal } from '../components/SafetyModal';
 import { useApp } from '../context/AppContext';
 import { ICEBREAKERS } from '../data/constants';
@@ -23,14 +24,17 @@ interface ChatScreenProps {
   profileId: string;
   onBack: () => void;
   onOpenProfile: (profileId: string) => void;
+  onOpenPlans: () => void;
 }
 
 export function ChatScreen({
   profileId,
   onBack,
   onOpenProfile,
+  onOpenPlans,
 }: ChatScreenProps) {
   const {
+    user,
     getProfileById,
     getConversation,
     sendMessage,
@@ -41,7 +45,9 @@ export function ChatScreen({
 
   const [draft, setDraft] = useState('');
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [activeCall, setActiveCall] = useState<CallType | null>(null);
   const listRef = useRef<FlatList>(null);
+  const isPaid = user?.plan === 'gold' || user?.plan === 'platinum';
 
   const profile = getProfileById(profileId);
   const conversation = getConversation(profileId);
@@ -93,11 +99,43 @@ export function ChatScreen({
           </View>
         </TouchableOpacity>
         <TouchableOpacity
+          onPress={() => setActiveCall('voice')}
+          hitSlop={6}
+          style={[styles.safetyIcon, !isPaid && { backgroundColor: colors.goldLight }]}
+        >
+          <Ionicons
+            name="call-outline"
+            size={19}
+            color={isPaid ? colors.tealDark : colors.goldDark}
+          />
+          {!isPaid && (
+            <View style={styles.callLockDot}>
+              <Ionicons name="lock-closed" size={8} color="#FFFFFF" />
+            </View>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setActiveCall('video')}
+          hitSlop={6}
+          style={[styles.safetyIcon, !isPaid && { backgroundColor: colors.goldLight }]}
+        >
+          <Ionicons
+            name="videocam-outline"
+            size={20}
+            color={isPaid ? colors.tealDark : colors.goldDark}
+          />
+          {!isPaid && (
+            <View style={styles.callLockDot}>
+              <Ionicons name="lock-closed" size={8} color="#FFFFFF" />
+            </View>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity
           onPress={() => setSafetyOpen(true)}
-          hitSlop={8}
+          hitSlop={6}
           style={styles.safetyIcon}
         >
-          <Ionicons name="shield-outline" size={21} color={colors.textSecondary} />
+          <Ionicons name="shield-outline" size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -218,6 +256,26 @@ export function ChatScreen({
           onBack();
         }}
       />
+
+      <CallModal
+        visible={Boolean(activeCall)}
+        type={activeCall ?? 'voice'}
+        profile={profile}
+        isPaid={isPaid}
+        onUpgrade={onOpenPlans}
+        onClose={(durationSec) => {
+          const callKind = activeCall;
+          setActiveCall(null);
+          if (durationSec && durationSec > 0 && callKind) {
+            const m = String(Math.floor(durationSec / 60)).padStart(2, '0');
+            const s = String(durationSec % 60).padStart(2, '0');
+            sendMessage(
+              profile.id,
+              `${callKind === 'video' ? 'Video' : 'Voice'} call ended · ${m}:${s}`,
+            );
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -227,7 +285,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
@@ -239,12 +297,26 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: '800', color: colors.text, flexShrink: 1 },
   status: { fontSize: 11, color: colors.tealDark, fontWeight: '600' },
   safetyIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceMuted,
+    position: 'relative',
+  },
+  callLockDot: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.goldDark,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   messagesList: { padding: spacing.md, gap: 8 },
   safetyBanner: {

@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MatchPill, PlanBadge, VerifiedBadge } from '../components/Badge';
+import { CallModal, CallType } from '../components/CallModal';
 import { SafetyModal } from '../components/SafetyModal';
 import { useApp } from '../context/AppContext';
 import { PHOTO_REGISTRY } from '../data/photoRegistry';
@@ -20,6 +21,7 @@ interface ProfileDetailScreenProps {
   profileId: string;
   onBack: () => void;
   onOpenChat: (profileId: string) => void;
+  onOpenPlans: () => void;
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -35,8 +37,10 @@ export function ProfileDetailScreen({
   profileId,
   onBack,
   onOpenChat,
+  onOpenPlans,
 }: ProfileDetailScreenProps) {
   const {
+    user,
     getProfileById,
     getInterestState,
     shortlistedIds,
@@ -49,6 +53,8 @@ export function ProfileDetailScreen({
   } = useApp();
 
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [activeCall, setActiveCall] = useState<CallType | null>(null);
+  const isPaid = user?.plan === 'gold' || user?.plan === 'platinum';
 
   const profile = getProfileById(profileId);
   if (!profile) {
@@ -199,6 +205,60 @@ export function ProfileDetailScreen({
             </View>
           </View>
 
+          {/* Paid Voice & Video Call Actions */}
+          <View style={styles.sectionCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Direct Connect</Text>
+              <View style={{ backgroundColor: isPaid ? colors.tealLight : colors.goldLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                <Text style={{ fontSize: 10, fontWeight: '800', color: isPaid ? colors.tealDark : colors.goldDark }}>
+                  {isPaid ? 'UNLOCKED' : 'GOLD / SELECT'}
+                </Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => setActiveCall('voice')}
+                style={{
+                  flex: 1,
+                  height: 44,
+                  borderRadius: 999,
+                  backgroundColor: isPaid ? colors.tealLight : colors.goldLight,
+                  borderWidth: 1,
+                  borderColor: isPaid ? colors.tealBorder : colors.goldBorder,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                <Ionicons name={isPaid ? 'call' : 'lock-closed'} size={15} color={isPaid ? colors.tealDark : colors.goldDark} />
+                <Text style={{ fontSize: 13, fontWeight: '800', color: isPaid ? colors.tealDark : colors.goldDark }}>
+                  Voice Call
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setActiveCall('video')}
+                style={{
+                  flex: 1,
+                  height: 44,
+                  borderRadius: 999,
+                  backgroundColor: isPaid ? colors.primaryLight : colors.goldLight,
+                  borderWidth: 1,
+                  borderColor: isPaid ? '#F3C4D1' : colors.goldBorder,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                }}
+              >
+                <Ionicons name={isPaid ? 'videocam' : 'lock-closed'} size={16} color={isPaid ? colors.primaryDark : colors.goldDark} />
+                <Text style={{ fontSize: 13, fontWeight: '800', color: isPaid ? colors.primaryDark : colors.goldDark }}>
+                  Video Call
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {/* Safety Disclaimer & Report Trigger */}
           <TouchableOpacity
             onPress={() => setSafetyOpen(true)}
@@ -287,6 +347,15 @@ export function ProfileDetailScreen({
           blockUser(profile.id);
           onBack();
         }}
+      />
+
+      <CallModal
+        visible={Boolean(activeCall)}
+        type={activeCall ?? 'voice'}
+        profile={profile}
+        isPaid={isPaid}
+        onUpgrade={onOpenPlans}
+        onClose={() => setActiveCall(null)}
       />
     </SafeAreaView>
   );
