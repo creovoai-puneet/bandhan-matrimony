@@ -120,8 +120,8 @@ export const PLAN_AMOUNTS: Record<PlanInfo['id'], number> = {
   platinum: 3999,
 };
 
-// Replace this with your real business GPay / UPI ID before going live
-export const DEFAULT_MERCHANT_UPI = 'bandhan.matrimony@okaxis';
+// Linked GPay / UPI ID for Bandhan Matrimony
+export const DEFAULT_MERCHANT_UPI = 'takkar.puneet123-2@okicici';
 export const DEFAULT_MERCHANT_NAME = 'Bandhan Matrimony';
 
 export const ICEBREAKERS = [

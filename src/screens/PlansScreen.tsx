@@ -21,15 +21,20 @@ import {
 } from '../data/constants';
 import {
   buildRazorpayOptions,
-  isValidPublicRazorpayKey,
+  isLiveRazorpayKey,
   RAZORPAY_CONFIG,
 } from '../services/razorpay';
+import {
+  PLAY_BILLING_SKUS,
+  preparePlayBillingPurchase,
+} from '../services/playBilling';
 import { colors, radius, shadow, spacing } from '../theme';
 import { PlanId } from '../types';
 
 export function PlansScreen({ onBack }: { onBack: () => void }) {
   const { user, linkUpiId, upgradePlan, recordUpiAttempt } = useApp();
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('gold');
+  const [checkoutChannel, setCheckoutChannel] = useState<'play' | 'razorpay'>('play');
   const [upiInput, setUpiInput] = useState(user?.linkedUpiId ?? '');
   const [merchantUpi, setMerchantUpi] = useState(DEFAULT_MERCHANT_UPI);
   const [rzpKeyId, setRzpKeyId] = useState(RAZORPAY_CONFIG.defaultPublicKeyId);
@@ -93,6 +98,16 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
     );
   };
 
+  const handlePlayBillingCheckout = () => {
+    const result = preparePlayBillingPurchase(selectedPlan);
+    Alert.alert(
+      result.status === 'ready'
+        ? 'Google Play Billing Ready'
+        : 'Play Console Setup Needed',
+      result.message,
+    );
+  };
+
   const handleRazorpayCheckout = () => {
     const amount = PLAN_AMOUNTS[selectedPlan];
     if (amount === 0) {
@@ -100,10 +115,10 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
       Alert.alert('Plan Updated', 'You are on the Free plan.');
       return;
     }
-    if (!isValidPublicRazorpayKey(rzpKeyId)) {
+    if (!isLiveRazorpayKey(rzpKeyId)) {
       Alert.alert(
-        'Public Razorpay Key Required',
-        `Apne Razorpay Dashboard (${RAZORPAY_CONFIG.merchantAccountEmail}) → Settings → API Keys se sirf PUBLIC Key ID (rzp_test_... ya rzp_live_...) paste karein. Key Secret kabhi app mein mat daalein — use backend/razorpay-server.js .env mein rakhein.`,
+        'Live Razorpay Key Required',
+        `Live payments ke liye apne Razorpay Dashboard (${RAZORPAY_CONFIG.merchantAccountEmail}) → Live Mode → Settings → API Keys se sirf PUBLIC Live Key ID (rzp_live_...) enter karein. Key Secret kabhi app mein mat daalein — use backend/razorpay-server.js .env mein rakhein.`,
       );
       return;
     }
@@ -113,10 +128,10 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
       userName: user.profile.name,
       userContact: user.contact,
     });
-    recordUpiAttempt(selectedPlan, `Razorpay:${rzpKeyId.trim().slice(0, 12)}...`);
+    recordUpiAttempt(selectedPlan, `RazorpayLive:${rzpKeyId.trim().slice(0, 14)}...`);
     Alert.alert(
-      'Razorpay Checkout Ready',
-      `UPI-only order prepared for ₹${opts.amount / 100} (${opts.description}). Production APK/AAB mein verified payment ke liye backend/razorpay-server.js URL EXPO_PUBLIC_PAYMENTS_API_URL mein set karein.`,
+      'Razorpay Live Order Ready',
+      `UPI-only LIVE order prepared for ₹${opts.amount / 100} (${opts.description}). Verified payment capture ke liye backend/razorpay-server.js deploy karke EXPO_PUBLIC_PAYMENTS_API_URL set karein.`,
     );
   };
 
@@ -260,37 +275,103 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
           </TouchableOpacity>
         </View>
 
-        {/* Razorpay UPI/GPay Gateway Box (LIVE Public Key ID Only) */}
+        {/* Dual Checkout: Google Play Billing + Razorpay Live (User Choice Billing India) */}
         <View style={styles.upiCard}>
           <View style={styles.upiHeader}>
-            <Ionicons name="shield-checkmark-outline" size={20} color={colors.primaryDark} />
-            <Text style={styles.upiTitle}>Razorpay Live Gateway (UPI / GPay Only)</Text>
+            <Ionicons name="shield-checkmark" size={20} color={colors.success} />
+            <Text style={styles.upiTitle}>Choose Billing Method (India Compliant)</Text>
           </View>
-          <Text style={styles.complianceText}>
-            Linked account reference:{' '}
-            <Text style={styles.bold}>{RAZORPAY_CONFIG.merchantAccountEmail}</Text>.
-            Live mode mein sirf <Text style={styles.bold}>Public Live Key ID</Text>{' '}
-            (rzp_live_...) daalein — <Text style={styles.bold}>Key Secret</Text> sirf
-            server (<Text style={styles.bold}>backend/razorpay-server.js</Text>) par
-            rakhein.
-          </Text>
-          <TextInput
-            value={rzpKeyId}
-            onChangeText={setRzpKeyId}
-            placeholder="rzp_live_xxxxxxxxxxxx (Public Live Key ID)"
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            style={styles.input}
-          />
-          <TouchableOpacity
-            onPress={handleRazorpayCheckout}
-            style={[styles.gpayBtn, { backgroundColor: colors.info }]}
-          >
-            <Ionicons name="card-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.gpayBtnText}>
-              Pay ₹{PLAN_AMOUNTS[selectedPlan]} via Razorpay Live (UPI)
-            </Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+            <TouchableOpacity
+              onPress={() => setCheckoutChannel('play')}
+              style={[
+                styles.linkBtn,
+                {
+                  flex: 1,
+                  backgroundColor:
+                    checkoutChannel === 'play' ? colors.inkSurface : colors.surfaceMuted,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.linkBtnText,
+                  { color: checkoutChannel === 'play' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                Google Play Billing
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setCheckoutChannel('razorpay')}
+              style={[
+                styles.linkBtn,
+                {
+                  flex: 1,
+                  backgroundColor:
+                    checkoutChannel === 'razorpay' ? colors.info : colors.surfaceMuted,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.linkBtnText,
+                  { color: checkoutChannel === 'razorpay' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                Razorpay Live UPI
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {checkoutChannel === 'play' ? (
+            <>
+              <Text style={styles.complianceText}>
+                Standard Google Play subscription checkout. SKU:{' '}
+                <Text style={styles.bold}>
+                  {selectedPlan === 'free' ? 'free' : PLAY_BILLING_SKUS[selectedPlan]}
+                </Text>
+                .
+              </Text>
+              <TouchableOpacity
+                onPress={handlePlayBillingCheckout}
+                style={[styles.gpayBtn, { backgroundColor: colors.inkSurface }]}
+              >
+                <Ionicons name="logo-google-playstore" size={17} color="#FFFFFF" />
+                <Text style={styles.gpayBtnText}>
+                  Continue with Google Play Billing (₹{PLAN_AMOUNTS[selectedPlan]})
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Text style={styles.complianceText}>
+                Alternative Billing (India User Choice) via Razorpay Live — linked account:{' '}
+                <Text style={styles.bold}>{RAZORPAY_CONFIG.merchantAccountEmail}</Text>.
+                Live mode mein sirf <Text style={styles.bold}>Public Live Key ID</Text>{' '}
+                (rzp_live_...) daalein — <Text style={styles.bold}>Key Secret</Text> sirf
+                server (<Text style={styles.bold}>backend/razorpay-server.js</Text>) par
+                rakhein.
+              </Text>
+              <TextInput
+                value={rzpKeyId}
+                onChangeText={setRzpKeyId}
+                placeholder="rzp_live_xxxxxxxxxxxx (Public Live Key ID)"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                style={styles.input}
+              />
+              <TouchableOpacity
+                onPress={handleRazorpayCheckout}
+                style={[styles.gpayBtn, { backgroundColor: colors.info }]}
+              >
+                <Ionicons name="card-outline" size={17} color="#FFFFFF" />
+                <Text style={styles.gpayBtnText}>
+                  Pay ₹{PLAN_AMOUNTS[selectedPlan]} via Razorpay Live (UPI)
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
         {/* Payment History */}
