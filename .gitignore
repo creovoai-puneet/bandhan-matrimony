@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Android release signing secrets — back up safely, never commit to git!
+*.jks
+keystore.properties
+
+.env
