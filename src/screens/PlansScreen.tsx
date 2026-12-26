@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -25,8 +25,15 @@ import {
   RAZORPAY_CONFIG,
 } from '../services/razorpay';
 import {
+  attachPlayBillingListeners,
+  closePlayBillingConnection,
+  fetchPlaySubscriptions,
+  initPlayBillingConnection,
   PLAY_BILLING_SKUS,
-  preparePlayBillingPurchase,
+  PlaySubscriptionInfo,
+  reportAlternativeBillingTransaction,
+  restorePlaySubscriptions,
+  startPlaySubscriptionPurchase,
 } from '../services/playBilling';
 import { colors, radius, shadow, spacing } from '../theme';
 import { PlanId } from '../types';
@@ -38,6 +45,57 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
   const [upiInput, setUpiInput] = useState(user?.linkedUpiId ?? '');
   const [merchantUpi, setMerchantUpi] = useState(DEFAULT_MERCHANT_UPI);
   const [rzpKeyId, setRzpKeyId] = useState(RAZORPAY_CONFIG.defaultPublicKeyId);
+  const [billingMode, setBillingMode] = useState<'user-choice-billing' | 'standard' | 'unavailable'>('unavailable');
+  const [storeSubs, setStoreSubs] = useState<PlaySubscriptionInfo[]>([]);
+  const [pendingUcbToken, setPendingUcbToken] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let listenerHandle = { remove: () => {} };
+
+    (async () => {
+      const conn = await initPlayBillingConnection();
+      if (!active) return;
+      setBillingMode(conn.mode);
+
+      if (conn.connected) {
+        const subs = await fetchPlaySubscriptions();
+        if (active) setStoreSubs(subs);
+
+        listenerHandle = attachPlayBillingListeners({
+          onPurchaseSuccess: ({ sku, planId }) => {
+            upgradePlan(planId, `GooglePlay:${sku}`, 'UPI');
+            Alert.alert(
+              'Subscription Active!',
+              `Google Play Billing purchase verified for ${planId === 'gold' ? 'Bandhan Gold' : 'Bandhan Select'}.`,
+            );
+          },
+          onPurchaseError: (message) => {
+            Alert.alert('Billing Notice', message);
+          },
+          onUserChoiceAlternativeSelected: async (details) => {
+            setPendingUcbToken(details.externalTransactionToken);
+            setCheckoutChannel('razorpay');
+            recordUpiAttempt(
+              selectedPlan,
+              `UCB:${details.externalTransactionToken.slice(0, 12)}...`,
+            );
+            Alert.alert(
+              'Alternative Billing Selected',
+              'Aapne User Choice Billing (India) mein Razorpay UPI choose kiya hai. Payment complete karte hi token Google Play ko report ho jayega.',
+            );
+          },
+        });
+      }
+    })();
+
+    return () => {
+      active = false;
+      listenerHandle.remove();
+      closePlayBillingConnection();
+    };
+  }, []);
 
   if (!user) return null;
 
@@ -98,17 +156,42 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
     );
   };
 
-  const handlePlayBillingCheckout = () => {
-    const result = preparePlayBillingPurchase(selectedPlan);
-    Alert.alert(
-      result.status === 'ready'
-        ? 'Google Play Billing Ready'
-        : 'Play Console Setup Needed',
-      result.message,
+  const handlePlayBillingCheckout = async () => {
+    const offer = storeSubs.find((s) => s.planId === selectedPlan);
+    const result = await startPlaySubscriptionPurchase(
+      selectedPlan,
+      offer?.offerToken,
+      user.id,
     );
+    if (result.status !== 'started') {
+      Alert.alert(
+        result.status === 'ready'
+          ? 'Google Play Billing Ready'
+          : 'Play Console Setup Needed',
+        result.message,
+      );
+    }
   };
 
-  const handleRazorpayCheckout = () => {
+  const handleRestorePurchases = async () => {
+    setRestoring(true);
+    const restored = await restorePlaySubscriptions();
+    setRestoring(false);
+    if (restored) {
+      upgradePlan(restored, 'GooglePlay:Restored', 'UPI');
+      Alert.alert(
+        'Subscription Restored',
+        `Active plan (${restored === 'gold' ? 'Bandhan Gold' : 'Bandhan Select'}) restore ho gaya hai.`,
+      );
+    } else {
+      Alert.alert(
+        'No Active Subscription',
+        'Google Play account par koi active Bandhan subscription nahi mili.',
+      );
+    }
+  };
+
+  const handleRazorpayCheckout = async () => {
     const amount = PLAN_AMOUNTS[selectedPlan];
     if (amount === 0) {
       upgradePlan('free');
@@ -129,6 +212,16 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
       userContact: user.contact,
     });
     recordUpiAttempt(selectedPlan, `RazorpayLive:${rzpKeyId.trim().slice(0, 14)}...`);
+
+    if (pendingUcbToken && selectedPlan !== 'free') {
+      await reportAlternativeBillingTransaction({
+        externalTransactionToken: pendingUcbToken,
+        products: [PLAY_BILLING_SKUS[selectedPlan]],
+        planId: selectedPlan,
+        amountInr: amount,
+      });
+    }
+
     Alert.alert(
       'Razorpay Live Order Ready',
       `UPI-only LIVE order prepared for ₹${opts.amount / 100} (${opts.description}). Verified payment capture ke liye backend/razorpay-server.js deploy karke EXPO_PUBLIC_PAYMENTS_API_URL set karein.`,
@@ -327,7 +420,15 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
           {checkoutChannel === 'play' ? (
             <>
               <Text style={styles.complianceText}>
-                Standard Google Play subscription checkout. SKU:{' '}
+                Mode:{' '}
+                <Text style={styles.bold}>
+                  {billingMode === 'user-choice-billing'
+                    ? 'User Choice Billing (India) Active'
+                    : billingMode === 'standard'
+                      ? 'Google Play Billing Active'
+                      : 'Android Store Build Required'}
+                </Text>{' '}
+                · SKU:{' '}
                 <Text style={styles.bold}>
                   {selectedPlan === 'free' ? 'free' : PLAY_BILLING_SKUS[selectedPlan]}
                 </Text>
@@ -340,6 +441,16 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
                 <Ionicons name="logo-google-playstore" size={17} color="#FFFFFF" />
                 <Text style={styles.gpayBtnText}>
                   Continue with Google Play Billing (₹{PLAN_AMOUNTS[selectedPlan]})
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleRestorePurchases}
+                disabled={restoring}
+                style={styles.demoBtn}
+              >
+                <Ionicons name="refresh" size={16} color={colors.tealDark} />
+                <Text style={styles.demoBtnText}>
+                  {restoring ? 'Checking Play Store...' : 'Restore Purchases'}
                 </Text>
               </TouchableOpacity>
             </>

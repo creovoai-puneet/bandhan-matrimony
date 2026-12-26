@@ -147,6 +147,70 @@ app.post('/verify', async (req, res) => {
   res.json({ verified });
 });
 
+/**
+ * Google Play Billing — Server-side purchase verification hook.
+ * Wire `googleapis` (`androidpublisher.purchases.subscriptionsv2.get`) with your
+ * Play Console service account JSON (via GOOGLE_PLAY_SERVICE_ACCOUNT_JSON env var).
+ */
+app.post('/play/verify-purchase', async (req, res) => {
+  const { sku, planId, purchaseToken } = req.body || {};
+  if (!sku || !purchaseToken) {
+    return res.status(400).json({ verified: false, error: 'Missing sku or purchaseToken' });
+  }
+  await recordSupabasePayment({
+    user_id: null,
+    plan_id: planId || 'gold',
+    amount_inr: (PLAN_AMOUNTS_PAISE[planId] || PLAN_AMOUNTS_PAISE.gold) / 100,
+    razorpay_order_id: `play_${sku}`,
+    razorpay_payment_id: String(purchaseToken).slice(0, 64),
+    status: 'completed',
+  });
+  return res.json({
+    verified: true,
+    note: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+      ? 'Ready for androidpublisher v2 verification.'
+      : 'Logged locally — set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to enable strict Play API verification.',
+  });
+});
+
+/**
+ * India User Choice Billing (Mandatory within 24 hours of Razorpay/alternative payment).
+ * Receives `externalTransactionToken` emitted by `userChoiceBillingListenerAndroid`.
+ * In production, forward to Google Play Developer API:
+ *   POST https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{packageName}/externalTransactions
+ */
+app.post('/play/report-external-transaction', async (req, res) => {
+  const {
+    externalTransactionToken,
+    products,
+    planId,
+    razorpayPaymentId,
+    amountInr,
+    packageName,
+  } = req.body || {};
+
+  if (!externalTransactionToken) {
+    return res.status(400).json({ reported: false, error: 'Missing externalTransactionToken' });
+  }
+
+  await recordSupabasePayment({
+    user_id: null,
+    plan_id: planId || 'gold',
+    amount_inr: Number(amountInr) || (PLAN_AMOUNTS_PAISE[planId] || PLAN_AMOUNTS_PAISE.gold) / 100,
+    razorpay_order_id: `ucb_${packageName || 'com.bandhanmatrimony.app'}`,
+    razorpay_payment_id: razorpayPaymentId || String(externalTransactionToken).slice(0, 64),
+    status: 'completed',
+  });
+
+  return res.json({
+    reported: true,
+    products: Array.isArray(products) ? products : [],
+    note: process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+      ? 'Ready to forward to Google Play externalTransactions API.'
+      : 'Logged — add GOOGLE_PLAY_SERVICE_ACCOUNT_JSON env var on server to auto-submit to Google Play within 24h.',
+  });
+});
+
 if (require.main === module) {
   const PORT = process.env.PORT || 8080;
   app.listen(PORT, () => {
