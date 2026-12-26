@@ -29,6 +29,7 @@ import {
   closePlayBillingConnection,
   fetchPlaySubscriptions,
   initPlayBillingConnection,
+  PLAY_BILLING_CONFIG,
   PLAY_BILLING_SKUS,
   PlaySubscriptionInfo,
   reportAlternativeBillingTransaction,
@@ -228,13 +229,21 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
     );
   };
 
+  const isPlayOnlyMode =
+    PLAY_BILLING_CONFIG.enabledInStore && !PLAY_BILLING_CONFIG.userChoiceEnabled;
+  const selectedStoreOffer = storeSubs.find((s) => s.planId === selectedPlan);
+  const selectedDisplayPrice =
+    selectedStoreOffer?.displayPrice ?? `₹${PLAN_AMOUNTS[selectedPlan]}`;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} hitSlop={8}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Membership & GPay</Text>
+        <Text style={styles.headerTitle}>
+          {isPlayOnlyMode ? 'Membership Plans' : 'Membership & GPay'}
+        </Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -248,22 +257,33 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
         >
           <Text style={styles.heroTitle}>Upgrade to Verified Priority</Text>
           <Text style={styles.heroSub}>
-            Zero credit card required · GPay / UPI & Google Play Billing ready
+            {isPlayOnlyMode
+              ? 'Pay securely via Google Play · UPI (GPay, PhonePe, Paytm) & Cards'
+              : 'Zero credit card required · GPay / UPI & Google Play Billing ready'}
           </Text>
         </LinearGradient>
 
-        {/* Play Store Compliance Notice */}
+        {/* Play Store Compliance / Renewal Notice */}
         <View style={styles.complianceBox}>
           <Ionicons name="information-circle" size={18} color={colors.info} />
-          <Text style={styles.complianceText}>
-            <Text style={styles.bold}>Google Play Policy Note:</Text> Play Store par
-            live karte waqt digital subscriptions ke liye{' '}
-            <Text style={styles.bold}>Google Play Billing</Text> (ya India mein
-            enrolled <Text style={styles.bold}>User Choice / Alternative Billing</Text>)
-            mandatory hai taaki app suspend/ban na ho. Direct GPay UPI link sirf
-            demo testing ya enrolled billing gateway (e.g. Razorpay/Cashfree) ke
-            saath use karein.
-          </Text>
+          {isPlayOnlyMode ? (
+            <Text style={styles.complianceText}>
+              <Text style={styles.bold}>Google Play Subscriptions:</Text> Payments are
+              charged to your Google Play account (UPI AutoPay, Cards & Play Balance).
+              Subscriptions renew automatically unless cancelled at least 24 hours before
+              renewal in <Text style={styles.bold}>Play Store → Subscriptions</Text>.
+            </Text>
+          ) : (
+            <Text style={styles.complianceText}>
+              <Text style={styles.bold}>Google Play Policy Note:</Text> Play Store par
+              live karte waqt digital subscriptions ke liye{' '}
+              <Text style={styles.bold}>Google Play Billing</Text> (ya India mein
+              enrolled <Text style={styles.bold}>User Choice / Alternative Billing</Text>)
+              mandatory hai taaki app suspend/ban na ho. Direct GPay UPI link sirf
+              demo testing ya enrolled billing gateway (e.g. Razorpay/Cashfree) ke
+              saath use karein.
+            </Text>
+          )}
         </View>
 
         {/* Plan Cards */}
@@ -324,123 +344,145 @@ export function PlansScreen({ onBack }: { onBack: () => void }) {
           );
         })}
 
-        {/* GPay / UPI Linking Box */}
-        <View style={styles.upiCard}>
-          <View style={styles.upiHeader}>
-            <Ionicons name="wallet-outline" size={20} color={colors.tealDark} />
-            <Text style={styles.upiTitle}>Link GPay / UPI ID</Text>
-          </View>
-          <Text style={styles.label}>Your UPI ID (Saved locally)</Text>
-          <View style={styles.upiRow}>
+        {/* GPay / UPI Linking Box (hidden in pure Google Play Billing builds) */}
+        {!isPlayOnlyMode && (
+          <View style={styles.upiCard}>
+            <View style={styles.upiHeader}>
+              <Ionicons name="wallet-outline" size={20} color={colors.tealDark} />
+              <Text style={styles.upiTitle}>Link GPay / UPI ID</Text>
+            </View>
+            <Text style={styles.label}>Your UPI ID (Saved locally)</Text>
+            <View style={styles.upiRow}>
+              <TextInput
+                value={upiInput}
+                onChangeText={setUpiInput}
+                placeholder="e.g. yourname@okaxis"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                style={[styles.input, { flex: 1 }]}
+              />
+              <TouchableOpacity onPress={handleLinkUpi} style={styles.linkBtn}>
+                <Text style={styles.linkBtnText}>Link</Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.label}>Merchant UPI ID (For Demo Intent)</Text>
             <TextInput
-              value={upiInput}
-              onChangeText={setUpiInput}
-              placeholder="e.g. yourname@okaxis"
+              value={merchantUpi}
+              onChangeText={setMerchantUpi}
+              placeholder={DEFAULT_MERCHANT_UPI}
               placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
-              style={[styles.input, { flex: 1 }]}
+              style={styles.input}
             />
-            <TouchableOpacity onPress={handleLinkUpi} style={styles.linkBtn}>
-              <Text style={styles.linkBtnText}>Link</Text>
+
+            <TouchableOpacity onPress={handleOpenGPay} style={styles.gpayBtn}>
+              <Ionicons name="logo-google" size={17} color="#FFFFFF" />
+              <Text style={styles.gpayBtnText}>
+                Pay ₹{PLAN_AMOUNTS[selectedPlan]} via GPay / UPI Intent
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={handleDemoConfirm} style={styles.demoBtn}>
+              <Ionicons name="checkmark-done" size={17} color={colors.tealDark} />
+              <Text style={styles.demoBtnText}>Confirm Payment (Demo Upgrade)</Text>
             </TouchableOpacity>
           </View>
+        )}
 
-          <Text style={styles.label}>Merchant UPI ID (For Demo Intent)</Text>
-          <TextInput
-            value={merchantUpi}
-            onChangeText={setMerchantUpi}
-            placeholder={DEFAULT_MERCHANT_UPI}
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            style={styles.input}
-          />
-
-          <TouchableOpacity onPress={handleOpenGPay} style={styles.gpayBtn}>
-            <Ionicons name="logo-google" size={17} color="#FFFFFF" />
-            <Text style={styles.gpayBtnText}>
-              Pay ₹{PLAN_AMOUNTS[selectedPlan]} via GPay / UPI Intent
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleDemoConfirm} style={styles.demoBtn}>
-            <Ionicons name="checkmark-done" size={17} color={colors.tealDark} />
-            <Text style={styles.demoBtnText}>Confirm Payment (Demo Upgrade)</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Dual Checkout: Google Play Billing + Razorpay Live (User Choice Billing India) */}
+        {/* Checkout: Pure Google Play Billing (Option A) or Dual Billing (Option B) */}
         <View style={styles.upiCard}>
           <View style={styles.upiHeader}>
             <Ionicons name="shield-checkmark" size={20} color={colors.success} />
-            <Text style={styles.upiTitle}>Choose Billing Method (India Compliant)</Text>
+            <Text style={styles.upiTitle}>
+              {isPlayOnlyMode
+                ? 'Secure Checkout via Google Play'
+                : 'Choose Billing Method (India Compliant)'}
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-            <TouchableOpacity
-              onPress={() => setCheckoutChannel('play')}
-              style={[
-                styles.linkBtn,
-                {
-                  flex: 1,
-                  backgroundColor:
-                    checkoutChannel === 'play' ? colors.inkSurface : colors.surfaceMuted,
-                },
-              ]}
-            >
-              <Text
+          {!isPlayOnlyMode && (
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+              <TouchableOpacity
+                onPress={() => setCheckoutChannel('play')}
                 style={[
-                  styles.linkBtnText,
-                  { color: checkoutChannel === 'play' ? '#FFFFFF' : colors.textSecondary },
+                  styles.linkBtn,
+                  {
+                    flex: 1,
+                    backgroundColor:
+                      checkoutChannel === 'play' ? colors.inkSurface : colors.surfaceMuted,
+                  },
                 ]}
               >
-                Google Play Billing
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setCheckoutChannel('razorpay')}
-              style={[
-                styles.linkBtn,
-                {
-                  flex: 1,
-                  backgroundColor:
-                    checkoutChannel === 'razorpay' ? colors.info : colors.surfaceMuted,
-                },
-              ]}
-            >
-              <Text
+                <Text
+                  style={[
+                    styles.linkBtnText,
+                    { color: checkoutChannel === 'play' ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  Google Play Billing
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setCheckoutChannel('razorpay')}
                 style={[
-                  styles.linkBtnText,
-                  { color: checkoutChannel === 'razorpay' ? '#FFFFFF' : colors.textSecondary },
+                  styles.linkBtn,
+                  {
+                    flex: 1,
+                    backgroundColor:
+                      checkoutChannel === 'razorpay' ? colors.info : colors.surfaceMuted,
+                  },
                 ]}
               >
-                Razorpay Live UPI
-              </Text>
-            </TouchableOpacity>
-          </View>
+                <Text
+                  style={[
+                    styles.linkBtnText,
+                    { color: checkoutChannel === 'razorpay' ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  Razorpay Live UPI
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
-          {checkoutChannel === 'play' ? (
+          {isPlayOnlyMode || checkoutChannel === 'play' ? (
             <>
               <Text style={styles.complianceText}>
-                Mode:{' '}
-                <Text style={styles.bold}>
-                  {billingMode === 'user-choice-billing'
-                    ? 'User Choice Billing (India) Active'
-                    : billingMode === 'standard'
-                      ? 'Google Play Billing Active'
-                      : 'Android Store Build Required'}
-                </Text>{' '}
-                · SKU:{' '}
-                <Text style={styles.bold}>
-                  {selectedPlan === 'free' ? 'free' : PLAY_BILLING_SKUS[selectedPlan]}
-                </Text>
-                .
+                {selectedPlan === 'free' ? (
+                  'Select Bandhan Gold (3 Months) or Bandhan Select (6 Months) above to upgrade.'
+                ) : (
+                  <>
+                    Plan:{' '}
+                    <Text style={styles.bold}>
+                      {selectedPlan === 'gold'
+                        ? 'Bandhan Gold (3 Months)'
+                        : 'Bandhan Select (6 Months)'}
+                    </Text>{' '}
+                    · <Text style={styles.bold}>{selectedDisplayPrice}</Text> ·{' '}
+                    {billingMode === 'user-choice-billing'
+                      ? 'User Choice Billing (India) Active'
+                      : billingMode === 'standard'
+                        ? 'Google Play Billing Active'
+                        : 'Android Store Build Required'}
+                  </>
+                )}
               </Text>
               <TouchableOpacity
                 onPress={handlePlayBillingCheckout}
-                style={[styles.gpayBtn, { backgroundColor: colors.inkSurface }]}
+                disabled={selectedPlan === 'free'}
+                style={[
+                  styles.gpayBtn,
+                  {
+                    backgroundColor:
+                      selectedPlan === 'free' ? colors.textMuted : colors.inkSurface,
+                  },
+                ]}
               >
                 <Ionicons name="logo-google-playstore" size={17} color="#FFFFFF" />
                 <Text style={styles.gpayBtnText}>
-                  Continue with Google Play Billing (₹{PLAN_AMOUNTS[selectedPlan]})
+                  {selectedPlan === 'free'
+                    ? 'Select a Paid Plan Above'
+                    : `Subscribe with Google Play (${selectedDisplayPrice})`}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity

@@ -152,7 +152,7 @@ export function ProfileScreen({
               <Text style={styles.planBannerSub}>
                 {user.linkedUpiId
                   ? `Linked UPI: ${user.linkedUpiId}`
-                  : 'Link GPay / UPI · Play Billing Ready'}
+                  : 'Google Play Billing · UPI & Cards'}
               </Text>
             </View>
             <View style={styles.planCta}>
@@ -190,8 +190,8 @@ export function ProfileScreen({
             icon="card-outline"
             iconBg={colors.goldLight}
             iconColor={colors.goldDark}
-            title="Membership & GPay / UPI"
-            subtitle="Compare plans, link UPI ID & view receipts"
+            title="Membership Plans"
+            subtitle="Bandhan Gold & Select via Google Play Billing"
             onPress={onOpenPlans}
           />
           <MenuRow
@@ -220,7 +220,7 @@ export function ProfileScreen({
         </View>
 
         <Text style={styles.version}>
-          Bandhan Matrimony v1.0.1 · Developer: Puneet
+          Bandhan Matrimony v1.0.2 · Developer: Puneet
         </Text>
       </ScrollView>
     </SafeAreaView>

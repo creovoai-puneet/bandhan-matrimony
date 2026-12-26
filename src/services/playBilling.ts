@@ -29,8 +29,8 @@ export const PLAY_BILLING_CONFIG = {
   alternativeBillingProgram: 'Google Play User Choice Billing (India)',
   // Set EXPO_PUBLIC_PLAY_BILLING_ENABLED=true once SKUs are active in Play Console
   enabledInStore: process.env.EXPO_PUBLIC_PLAY_BILLING_ENABLED === 'true',
-  // Set EXPO_PUBLIC_USER_CHOICE_BILLING_ENABLED=true once enrolled in User Choice Billing in Play Console
-  userChoiceEnabled: process.env.EXPO_PUBLIC_USER_CHOICE_BILLING_ENABLED !== 'false',
+  // Opt-in only: set EXPO_PUBLIC_USER_CHOICE_BILLING_ENABLED=true only after enrolling in Play Console
+  userChoiceEnabled: process.env.EXPO_PUBLIC_USER_CHOICE_BILLING_ENABLED === 'true',
 };
 
 export interface PlaySubscriptionInfo {
@@ -197,7 +197,10 @@ export function attachPlayBillingListeners(handlers: {
   });
   cleanups.push(() => errorSub?.remove());
 
-  if (typeof iap.userChoiceBillingListenerAndroid === 'function') {
+  if (
+    PLAY_BILLING_CONFIG.userChoiceEnabled &&
+    typeof iap.userChoiceBillingListenerAndroid === 'function'
+  ) {
     const ucbSub = iap.userChoiceBillingListenerAndroid(async (details) => {
       await handlers.onUserChoiceAlternativeSelected({
         externalTransactionToken: details.externalTransactionToken,
@@ -254,7 +257,7 @@ export async function startPlaySubscriptionPurchase(
       channel: 'google_play_billing',
       sku,
       status: 'needs_store_enrollment',
-      message: `Create subscription "${sku}" in Play Console → Monetize with Play → Products → Subscriptions, enroll in User Choice Billing (India), and set EXPO_PUBLIC_PLAY_BILLING_ENABLED=true before building the next .aab.`,
+      message: `Activate subscription "${sku}" in Play Console → Monetize with Play → Products → Subscriptions, and set EXPO_PUBLIC_PLAY_BILLING_ENABLED=true before building the next .aab.`,
     };
   }
 
@@ -375,7 +378,7 @@ export function preparePlayBillingPurchase(planId: PlanId): BillingChoiceResult 
       channel: 'google_play_billing',
       sku,
       status: 'needs_store_enrollment',
-      message: `Create subscription "${sku}" in Play Console → Monetize with Play → Products → Subscriptions, enroll in User Choice Billing (India), and set EXPO_PUBLIC_PLAY_BILLING_ENABLED=true.`,
+      message: `Activate subscription "${sku}" in Play Console → Monetize with Play → Products → Subscriptions, and set EXPO_PUBLIC_PLAY_BILLING_ENABLED=true.`,
     };
   }
   return {
