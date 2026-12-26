@@ -80,6 +80,17 @@ jobs:
             ./gradlew assembleRelease --no-daemon
           fi
 
+      - name: Verify AAB is signed with upload key (not debug key)
+        if: ${{ inputs.mode == 'signed_release' }}
+        run: |
+          CERT_INFO=$(keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab)
+          echo "$CERT_INFO" | grep -E "Owner:|SHA1:"
+          if echo "$CERT_INFO" | grep -q "5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25"; then
+            echo "::error::AAB was signed with debug.keystore instead of upload key!"
+            exit 1
+          fi
+          echo "Verified: AAB signed with production upload key."
+
       - name: Upload Play Store AAB
         if: ${{ inputs.mode == 'signed_release' }}
         uses: actions/upload-artifact@v4
