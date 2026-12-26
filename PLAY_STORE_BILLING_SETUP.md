@@ -1,6 +1,6 @@
 # Google Play Billing & India User Choice Billing Setup
 
-**App:** Bandhan Matrimony (`com.bandhanmatrimony.app`) · **Developer:** Puneet Takkar (`Ghaintyaar5@gmail.com`)  
+**App:** Bandhan Matrimony (`com.bandhanmatrimony.app`) · **Developer:** Puneet (`Ghaintyaar5@gmail.com`)  
 **Client SDK Integrated:** `expo-iap@6.8.1` (with `user-choice-billing` enabled!)
 
 ---

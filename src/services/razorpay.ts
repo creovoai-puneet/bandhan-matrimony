@@ -64,7 +64,7 @@ export function buildRazorpayOptions(params: {
     },
     notes: {
       planId: params.planId,
-      developer: 'Puneet Takkar',
+      developer: 'Puneet',
       razorpayAccountHint: RAZORPAY_CONFIG.merchantAccountEmail,
     },
     theme: {

@@ -1,6 +1,6 @@
 # Bandhan Matrimony — Free Google Play Release Kit
 
-**Developer Name:** `Puneet Takkar`  
+**Developer / Legal Name:** `Puneet`  
 **Developer Account:** `Ghaintyaar5@gmail.com`  
 **Package Name:** `com.bandhanmatrimony.app`  
 **Version:** `1.0.0` (`versionCode: 1`)  

@@ -1,5 +1,5 @@
 -- Bandhan Matrimony — Free-Tier Supabase PostgreSQL Schema
--- Developer: Puneet Takkar | Support: Ghaintyaar5@gmail.com
+-- Developer: Puneet | Support: Ghaintyaar5@gmail.com
 -- Run this once inside: Supabase Dashboard -> SQL Editor -> New Query
 
 create extension if not exists "pgcrypto";

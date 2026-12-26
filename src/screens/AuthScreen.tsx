@@ -289,7 +289,7 @@ export function AuthScreen() {
           </View>
 
           <Text style={styles.footerNote}>
-            Developed by Puneet Takkar · Local prototype · Zero cloud card required
+            Developed by Puneet · Local prototype · Zero cloud card required
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

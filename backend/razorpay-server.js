@@ -1,6 +1,6 @@
 /**
  * Minimal secure Razorpay backend for Bandhan Matrimony (Node.js / Express)
- * Developer: Puneet Takkar | Support: Ghaintyaar5@gmail.com
+ * Developer: Puneet | Support: Ghaintyaar5@gmail.com
  *
  * Host free on Render / Railway / Vercel Functions.
  * Set these environment variables on your server (NEVER inside the mobile app):
@@ -75,7 +75,7 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'bandhan-razorpay-server',
-    developer: 'Puneet Takkar',
+    developer: 'Puneet',
     razorpayConfigured: Boolean(razorpay),
     mode: keyId?.startsWith('rzp_live_') ? 'live' : keyId?.startsWith('rzp_test_') ? 'test' : 'unset',
     supabaseConfigured: Boolean(supabaseUrl && supabaseServiceKey),

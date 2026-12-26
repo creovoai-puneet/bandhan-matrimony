@@ -220,7 +220,7 @@ export function ProfileScreen({
         </View>
 
         <Text style={styles.version}>
-          Bandhan Matrimony v1.0.0 · Developer: Puneet Takkar
+          Bandhan Matrimony v1.0.1 · Developer: Puneet
         </Text>
       </ScrollView>
     </SafeAreaView>

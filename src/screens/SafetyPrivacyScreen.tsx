@@ -48,7 +48,7 @@ export function SafetyPrivacyScreen({ onBack }: { onBack: () => void }) {
             Profile screen, or Chat header.
           </Text>
           <Text style={styles.contact}>
-            Developer: Puneet Takkar · Safety & Support: Ghaintyaar5@gmail.com
+            Developer: Puneet · Safety & Support: Ghaintyaar5@gmail.com
           </Text>
         </View>
 

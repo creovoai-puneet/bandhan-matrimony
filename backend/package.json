@@ -1,7 +1,7 @@
 {
   "name": "bandhan-razorpay-server",
   "version": "1.0.0",
-  "description": "Secure Razorpay order & HMAC verification server for Bandhan Matrimony (Developer: Puneet Takkar)",
+  "description": "Secure Razorpay order & HMAC verification server for Bandhan Matrimony (Developer: Puneet)",
   "main": "razorpay-server.js",
   "scripts": {
     "start": "node razorpay-server.js"
