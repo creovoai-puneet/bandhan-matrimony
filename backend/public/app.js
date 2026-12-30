@@ -174,9 +174,9 @@
       serverHealth = { ...serverHealth, ...data };
       $('pay-status-bar').innerHTML = data.razorpayConfigured
         ? `<span class="pill ok">Razorpay ${esc(data.mode)} Active + Direct UPI (${esc(data.upiId)})</span>`
-        : `<span class="pill ok">Direct Live UPI Active (${esc(data.upiId)}) · Razorpay Ready on Server</span>`;
+        : `<span class="pill ok">Live Payments Active: Razorpay.me (@puneet6573) + Direct UPI (${esc(data.upiId)})</span>`;
     } catch {
-      $('pay-status-bar').innerHTML = `<span class="pill ok">Direct Live UPI Active (takkar.puneet123-2@okicici)</span>`;
+      $('pay-status-bar').innerHTML = `<span class="pill ok">Live Payments Active: Razorpay.me (@puneet6573) + Direct UPI (takkar.puneet123-2@okicici)</span>`;
     }
   }
 
