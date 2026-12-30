@@ -22,6 +22,7 @@ try {
 }
 
 const crypto = require('crypto');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const Razorpay = require('razorpay');
@@ -33,6 +34,7 @@ app.use(
   }),
 );
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
 
 const PLAN_AMOUNTS_PAISE = {
   gold: 1499 * 100,
@@ -211,10 +213,34 @@ app.post('/play/report-external-transaction', async (req, res) => {
   });
 });
 
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'bandhan-matrimony-web',
+    developer: 'Puneet',
+    razorpayConfigured: Boolean(razorpay),
+    mode: keyId?.startsWith('rzp_live_') ? 'live' : keyId?.startsWith('rzp_test_') ? 'test' : 'upi-direct',
+    upiId: 'takkar.puneet123-2@okicici',
+    supabaseConfigured: Boolean(supabaseUrl && supabaseServiceKey),
+  });
+});
+
+app.get('/api/plans', (_req, res) => {
+  res.json({
+    razorpayConfigured: Boolean(razorpay),
+    upiId: 'takkar.puneet123-2@okicici',
+    plans: [
+      { id: 'free', name: 'Free Member', priceInr: 0, duration: 'Forever', features: ['Create 18+ Matrimony Profile', 'Browse Verified Profiles', 'Send Daily Interests'] },
+      { id: 'gold', name: 'Bandhan Gold', priceInr: 1499, duration: '3 Months', features: ['Unlimited Interest Requests', 'View Verified Contact Details', 'Priority Profile Visibility'] },
+      { id: 'platinum', name: 'Bandhan Platinum', priceInr: 3999, duration: '6 Months', features: ['Everything in Gold', 'Top Spotlight Placement', 'Dedicated Family Match Support'] },
+    ],
+  });
+});
+
 if (require.main === module) {
   const PORT = process.env.PORT || 8080;
-  app.listen(PORT, () => {
-    console.log(`Bandhan Razorpay server listening on port ${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Bandhan Matrimony web & payment server listening on port ${PORT}`);
   });
 }
 

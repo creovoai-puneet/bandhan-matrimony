@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bandhan-matrimony-mjo4l4tctq-el.a.run.app/sitemap.xml

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bandhan Matrimony — Trusted Indian &amp; NRI Shaadi Matchmaking (18+)</title>
+  <meta name="description" content="Bandhan Matrimony is a respectful, family-friendly Indian and NRI matrimony platform. Create your 18+ profile free, browse genuine matches, and upgrade with Gold or Platinum." />
+  <meta name="keywords" content="Indian Matrimony Website, Bandhan Matrimony, Free Matrimony Registration, NRI Matrimony, Verified Shaadi Profiles, Trusted Matchmaking India" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bandhan Matrimony — Trusted Indian &amp; NRI Matchmaking" />
+  <meta property="og:description" content="Create your 18+ matrimony profile free and discover compatible life partners across India &amp; worldwide." />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Bandhan Matrimony",
+      "description": "Trusted Indian and NRI Matrimony Platform for 18+ Genuine Matches"
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #fffaf7;
+      --card: #ffffff;
+      --ink: #2b181d;
+      --muted: #6e565c;
+      --brand: #9f1239;
+      --brand-2: #be123c;
+      --gold: #b45309;
+      --border: #f1e2de;
+      --ok: #047857;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+    header { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--brand); }
+    .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #9f1239, #d97706); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); background: #fff; color: var(--ink); padding: 9px 15px; border-radius: 10px; font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #b45309, #d97706); border-color: #b45309; color: #fff; }
+    .hero { padding: 42px 0 28px; background: radial-gradient(circle at top right, #ffe4e6, #fffaf7 60%); border-bottom: 1px solid var(--border); }
+    .hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); margin: 8px 0 10px; line-height: 1.2; }
+    .eyebrow { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ffe4e6; color: var(--brand); font-size: 0.78rem; font-weight: 700; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 4px 16px rgba(159, 18, 57, 0.04); }
+    section { padding: 28px 0; }
+    h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 18px; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-family: inherit; font-size: 0.9rem; background: #fff; color: var(--ink); }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #fef3c7; color: var(--gold); }
+    .pill.ok { background: #d1fae5; color: var(--ok); }
+    .price { font-size: 1.75rem; font-weight: 800; color: var(--brand); margin: 8px 0; }
+    footer { background: #fff; border-top: 1px solid var(--border); padding: 24px 0; margin-top: 24px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(43, 24, 29, 0.6); display: grid; place-items: center; padding: 16px; z-index: 50; }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { background: #fff; border-radius: 16px; max-width: 460px; width: 100%; padding: 20px; border: 1px solid var(--border); }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--ok); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; z-index: 60; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="logo">
+        <div class="logo-mark">B</div>
+        <span>Bandhan Matrimony</span>
+      </div>
+      <div class="nav-links">
+        <a class="btn" href="#matches">Browse Matches</a>
+        <a class="btn" href="#create-profile">Create 18+ Profile</a>
+        <a class="btn" href="#plans">Membership Plans</a>
+        <a class="btn btn-primary" href="#plans">Go Gold / Platinum</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <span class="eyebrow">18+ Trusted Indian &amp; NRI Matrimony</span>
+      <h1>Find a Respectful, Compatible Life Partner for Marriage.</h1>
+      <p class="muted" style="max-width:680px">Family-friendly matchmaking across India, USA, UK, Canada, UAE &amp; Australia. Create your 18+ profile free, filter by community &amp; city, and unlock direct contact with Gold or Platinum.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <a class="btn btn-primary" href="#create-profile">Create Free 18+ Profile</a>
+        <a class="btn" href="#matches">Explore Matches</a>
+        <a class="btn btn-gold" href="#plans">View Gold (₹1,499) &amp; Platinum (₹3,999)</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <section id="matches">
+      <h2>Discover Compatible 18+ Matches</h2>
+      <p class="muted">Filter sample showcase &amp; locally added profiles by city, community, or profession.</p>
+      <div class="filters">
+        <select id="f-gender">
+          <option value="All">All Profiles</option>
+          <option value="Bride">Bride (Female)</option>
+          <option value="Groom">Groom (Male)</option>
+        </select>
+        <select id="f-community">
+          <option value="All">All Communities</option>
+          <option value="Hindu">Hindu</option>
+          <option value="Sikh">Sikh</option>
+          <option value="Muslim">Muslim</option>
+          <option value="Christian">Christian</option>
+          <option value="Jain">Jain</option>
+        </select>
+        <input id="f-search" type="text" placeholder="Search city, profession, name..." />
+      </div>
+      <div id="matches-grid" class="grid-3"></div>
+    </section>
+
+    <section id="create-profile">
+      <div class="card">
+        <h2>Create Your 18+ Matrimony Profile (Free)</h2>
+        <p class="muted">Strictly 18+ only. Your profile is saved cleanly and appears in your local match feed immediately.</p>
+        <form id="profile-form" class="grid-2" style="margin-top:14px">
+          <div><label class="muted">Full Name *</label><input id="p-name" required placeholder="e.g. Aarav Sharma" /></div>
+          <div><label class="muted">Age (18+) *</label><input id="p-age" type="number" min="18" max="75" value="26" required /></div>
+          <div><label class="muted">Looking As *</label><select id="p-gender"><option value="Groom">Groom (Male)</option><option value="Bride">Bride (Female)</option></select></div>
+          <div><label class="muted">Community *</label><select id="p-community"><option>Hindu</option><option>Sikh</option><option>Muslim</option><option>Christian</option><option>Jain</option></select></div>
+          <div><label class="muted">City / Country *</label><input id="p-city" required placeholder="e.g. Delhi, India" /></div>
+          <div><label class="muted">Profession *</label><input id="p-role" required placeholder="e.g. Software Engineer" /></div>
+          <div style="grid-column:1 / -1">
+            <label style="display:flex;gap:8px;align-items:center;font-size:0.86rem">
+              <input id="p-18" type="checkbox" checked required style="width:auto" />
+              I confirm I am 18+ years old and agree to Bandhan Matrimony Privacy Policy &amp; Safety Guidelines.
+            </label>
+          </div>
+          <div style="grid-column:1 / -1">
+            <button class="btn btn-primary" type="submit">Save &amp; Publish 18+ Profile</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="plans">
+      <h2>Membership Plans &amp; Live Payment</h2>
+      <p class="muted">Secure Razorpay Checkout (when configured) + Instant Live UPI (<code>takkar.puneet123-2@okicici</code>). Zero hidden auto-renewals.</p>
+      <div id="pay-status-bar" class="muted" style="margin-bottom:12px"></div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill ok">Starter</span>
+          <h3>Free Member</h3>
+          <div class="price">₹0 <span class="muted" style="font-size:0.85rem">/ forever</span></div>
+          <ul class="muted">
+            <li>Create 18+ Matrimony Profile</li>
+            <li>Browse Verified Profiles</li>
+            <li>Send Daily Interests</li>
+          </ul>
+          <a class="btn" href="#create-profile">Start Free</a>
+        </div>
+        <div class="card" style="border-color:var(--brand)">
+          <span class="pill">Most Popular</span>
+          <h3>Bandhan Gold</h3>
+          <div class="price">₹1,499 <span class="muted" style="font-size:0.85rem">/ 3 months</span></div>
+          <ul class="muted">
+            <li>Unlimited Interest Requests</li>
+            <li>View Contact Details</li>
+            <li>Priority Profile Visibility</li>
+          </ul>
+          <button class="btn btn-primary" type="button" data-buy-plan="gold" data-amount="1499">Pay ₹1,499 (Gold)</button>
+        </div>
+        <div class="card">
+          <span class="pill">VIP Matchmaking</span>
+          <h3>Bandhan Platinum</h3>
+          <div class="price">₹3,999 <span class="muted" style="font-size:0.85rem">/ 6 months</span></div>
+          <ul class="muted">
+            <li>Everything in Gold</li>
+            <li>Top Spotlight Placement</li>
+            <li>Dedicated Family Match Support</li>
+          </ul>
+          <button class="btn btn-gold" type="button" data-buy-plan="platinum" data-amount="3999">Pay ₹3,999 (Platinum)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div class="muted">&copy; 2026 Bandhan Matrimony (Developed by Puneet) • Support: Ghaintyaar5@gmail.com</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap" class="muted">
+        <a href="/privacy-policy.html" style="color:var(--brand)">Privacy Policy</a>
+        <a href="/child-safety.html" style="color:var(--brand)">18+ &amp; Child Safety</a>
+        <a href="/account-deletion.html" style="color:var(--brand)">Account Deletion</a>
+        <a href="/sitemap.xml" style="color:var(--brand)">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="pay-modal" class="modal-backdrop" hidden>
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 id="pm-title" style="margin:0">Complete Membership Payment</h3>
+        <button id="pm-close" class="btn" type="button">✕</button>
+      </div>
+      <p id="pm-desc" class="muted"></p>
+      <div style="text-align:center;padding:12px;border:1px solid var(--border);border-radius:12px;margin:10px 0">
+        <img id="pm-qr" alt="UPI Payment QR" width="170" height="170" style="border-radius:8px" />
+        <div style="margin-top:8px;font-weight:700">UPI ID: <code id="pm-upi">takkar.puneet123-2@okicici</code></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a id="pm-upi-link" class="btn btn-primary" href="#">Open UPI App</a>
+        <button id="pm-copy-upi" class="btn" type="button">Copy UPI ID</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
