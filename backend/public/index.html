@@ -198,6 +198,30 @@
         </div>
       </div>
     </section>
+    <section id="seo-cities">
+      <div class="card">
+        <h2>Browse Matrimony Profiles by City &amp; NRI Hubs</h2>
+        <p class="muted">Find verified 18+ brides and grooms across India's top matrimony cities and global NRI communities. Click any city to filter matches instantly:</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Delhi';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Delhi NCR</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Mumbai';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Mumbai</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Jaipur';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Jaipur</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Lucknow';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Lucknow</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Chandigarh';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Chandigarh</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Bengaluru';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Bengaluru</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='Canada';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">NRI Canada</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='UK';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">NRI UK</button>
+          <button class="btn" type="button" onclick="document.getElementById('f-search').value='';document.getElementById('f-search').dispatchEvent(new Event('input'));location.hash='#matches'">Show All</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <a class="btn btn-gold" href="https://wa.me/?text=Find%20verified%2018%2B%20Indian%20%26%20NRI%20Shaadi%20matches%20on%20Bandhan%20Matrimony%3A%20https%3A%2F%2Fbandhan-matrimony.cloud.run%2F" target="_blank" rel="noopener">Share on WhatsApp ↗</a>
+          <a class="btn" href="/agent-panel.html">Become an Agent (Earn on Match Fixed) →</a>
+          <a class="btn" href="https://love-connect.cloud.run/" target="_blank" rel="noopener">Explore LOVE CONNECT ↗</a>
+          <a class="btn" href="https://nextube.cloud.run/" target="_blank" rel="noopener">NEXTUBE Videos ↗</a>
+          <a class="btn" href="https://linkpitch-app.cloud.run/" target="_blank" rel="noopener">LinkPitch Creators ↗</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -205,6 +229,7 @@
       <div class="muted">&copy; 2026 Bandhan Matrimony (Developed by Puneet) • Support: Ghaintyaar5@gmail.com</div>
       <div style="display:flex;gap:14px;flex-wrap:wrap" class="muted">
         <a href="https://love-connect.cloud.run/" target="_blank" rel="noopener" style="color:var(--brand)">LOVE CONNECT (18+ Global Dating)</a>
+        <a href="/agent-panel.html" style="color:var(--brand)">Agent Panel</a>
         <a href="/privacy-policy.html" style="color:var(--brand)">Privacy Policy</a>
         <a href="/child-safety.html" style="color:var(--brand)">18+ &amp; Child Safety</a>
         <a href="/account-deletion.html" style="color:var(--brand)">Account Deletion</a>
@@ -233,7 +258,18 @@
   </div>
 
   <div id="toast" class="toast" hidden></div>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is Bandhan Matrimony free to register?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, 18+ users can create a matrimony profile and browse matches for free on Bandhan Matrimony." } },
+        { "@type": "Question", "name": "How can I join as a Bandhan Matrimony Agent?", "acceptedAnswer": { "@type": "Answer", "text": "Visit bandhan-matrimony.cloud.run/agent-panel.html, upload your KYC document, and get your Unique Agent Code after Admin approval." } }
+      ]
+    }
+  </script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="/app.js"></script>
+  <script>(function(){var p=new URLSearchParams(location.search);var q=p.get("q")||p.get("ref")||"Bandhan Matrimony";var n=localStorage.getItem("visitor_name")||"Bandhan Visitor";fetch("https://creovo-hub-1064525964177.asia-south1.run.app/api/track-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({site:"Bandhan Matrimony",visitor_name:n,search_query:String(q).slice(0,120),path:location.pathname,referrer:document.referrer||"Direct"})}).catch(function(){});})();</script>
 </body>
 </html>

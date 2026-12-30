@@ -1,4 +1,10 @@
 # Bandhan Matrimony
-> Trusted 18+ Indian & NRI matrimony platform.
-- Official URL: https://bandhan-matrimony.cloud.run/
-- Features: Free 18+ profile creation, community & city filters, Gold & Platinum memberships.
+> Trusted 18+ Indian & NRI Shaadi Matchmaking Platform by Puneet.
+
+- Official Website: https://bandhan-matrimony.cloud.run/
+- Agent & Matchmaker Partner Portal: https://bandhan-matrimony.cloud.run/agent-panel.html
+- Sitemap: https://bandhan-matrimony.cloud.run/sitemap.xml
+- Target Regions: Delhi, Mumbai, Jaipur, Lucknow, Chandigarh, Bengaluru, Hyderabad, Pune, Ahmedabad, NRI (USA, UK, Canada, UAE, Australia).
+- Communities: Hindu, Sikh, Muslim, Christian, Jain, and All Indian Communities.
+- Plans: Free 18+ Registration, Bandhan Gold (₹1,499 / 3 Months), Bandhan Platinum (₹3,999 / 6 Months), VIP Assisted Matchmaking (₹9,999 / 12 Months).
+- Ecosystem: LOVE CONNECT (https://love-connect.cloud.run/), NEXTUBE (https://nextube.cloud.run/), LinkPitch (https://linkpitch-app.cloud.run/), KASHVO FINANCE (https://kashvo-in.cloud.run/).
