@@ -271,6 +271,7 @@ const DEFAULT_AGENT_STORE = {
   leads: [],
   withdrawals: [],
   profiles: [],
+  applications: [],
 };
 
 function generateUniqueAgentCode(agents) {
@@ -288,6 +289,7 @@ function loadAgentStore() {
     if (Array.isArray(parsed.agents) && Array.isArray(parsed.leads)) {
       if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
       if (!Array.isArray(parsed.profiles)) parsed.profiles = [];
+      if (!Array.isArray(parsed.applications)) parsed.applications = [];
       return parsed;
     }
   } catch {}
@@ -396,9 +398,89 @@ app.get('/api/agent/dashboard', (req, res) => {
     leads: visibleLeads,
     withdrawals: visibleWithdrawals,
     agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, ...rest }) => rest) : [],
+    applications: auth.role === 'admin' ? store.applications.map(({ passwordHash, ...rest }) => rest) : [],
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
+});
+
+// Public: New Agent Application (Requires KYC Document upload before submission; agent added only after Admin approval)
+app.post('/api/agent/apply', (req, res) => {
+  const { userId, name, password, phone, city, upiId, idDocType, idDocNumber, idDocDataUrl } = req.body || {};
+  const id = String(userId || '').trim();
+  if (!id || !name || !password || !phone || !idDocNumber) {
+    return res.status(400).json({ ok: false, error: 'User ID, Name, Password, Phone, and Document Number are required' });
+  }
+  if (typeof idDocDataUrl !== 'string' || !idDocDataUrl.startsWith('data:')) {
+    return res.status(400).json({ ok: false, error: 'Document upload (Aadhaar/PAN/ID Proof) is required before submitting!' });
+  }
+  const store = loadAgentStore();
+  if (store.agents.some((a) => a.id.toLowerCase() === id.toLowerCase())) {
+    return res.status(409).json({ ok: false, error: 'This User ID is already registered' });
+  }
+  if (store.applications.some((a) => a.userId.toLowerCase() === id.toLowerCase() && a.status === 'pending')) {
+    return res.status(409).json({ ok: false, error: 'An application with this User ID is already pending approval' });
+  }
+  const appEntry = {
+    id: `APP-${Date.now().toString().slice(-6)}`,
+    userId: id,
+    name: String(name).trim().slice(0, 80),
+    passwordHash: crypto.createHash('sha256').update(String(password)).digest('hex'),
+    phone: String(phone).trim().slice(0, 20),
+    city: String(city || '').trim().slice(0, 80),
+    upiId: String(upiId || '').trim().slice(0, 80),
+    idDocType: String(idDocType || 'Aadhaar').slice(0, 40),
+    idDocNumber: String(idDocNumber).trim().slice(0, 40),
+    idDocDataUrl: idDocDataUrl.slice(0, 1800000),
+    status: 'pending',
+    assignedCode: '',
+    createdAt: new Date().toISOString(),
+  };
+  store.applications.unshift(appEntry);
+  saveAgentStore(store);
+  const { passwordHash, ...safe } = appEntry;
+  res.json({ ok: true, application: safe });
+});
+
+// Admin-only: Approve or Reject Agent Application -> Only on Approve is the agent added with a unique BM-XXXXX code
+app.post('/api/agent/admin/review-application', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
+  const { applicationId, action, commissionPct } = req.body || {};
+  const store = loadAgentStore();
+  const appEntry = store.applications.find((a) => a.id === applicationId);
+  if (!appEntry) return res.status(404).json({ ok: false, error: 'Application not found' });
+  if (action === 'reject') {
+    appEntry.status = 'rejected';
+    saveAgentStore(store);
+    return res.json({ ok: true, application: appEntry });
+  }
+  if (action !== 'approve') return res.status(400).json({ ok: false, error: 'Invalid action' });
+  if (store.agents.some((a) => a.id.toLowerCase() === appEntry.userId.toLowerCase())) {
+    return res.status(409).json({ ok: false, error: 'Agent User ID already exists' });
+  }
+  const code = generateUniqueAgentCode(store.agents);
+  const newAgent = {
+    id: appEntry.userId,
+    agentCode: code,
+    name: appEntry.name,
+    role: 'agent',
+    passwordHash: appEntry.passwordHash,
+    commissionPct: Number(commissionPct) || 20,
+    upiId: appEntry.upiId,
+    phone: appEntry.phone,
+    city: appEntry.city,
+    idDocType: appEntry.idDocType,
+    idDocNumber: appEntry.idDocNumber,
+    status: 'active',
+    createdAt: new Date().toISOString(),
+  };
+  store.agents.push(newAgent);
+  appEntry.status = 'approved';
+  appEntry.assignedCode = code;
+  saveAgentStore(store);
+  const { passwordHash, ...safeAgent } = newAgent;
+  res.json({ ok: true, agent: safeAgent, application: appEntry });
 });
 
 app.post('/api/agent/withdraw', (req, res) => {
