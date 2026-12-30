@@ -24,45 +24,55 @@
   </script>
   <style>
     :root {
-      --bg: #fffaf7;
-      --card: #ffffff;
+      --bg: #fffaf4;
+      --card: rgba(255, 253, 250, 0.93);
       --ink: #2b181d;
       --muted: #6e565c;
       --brand: #9f1239;
       --brand-2: #be123c;
       --gold: #b45309;
-      --border: #f1e2de;
+      --border: #e7c9b8;
       --ok: #047857;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: linear-gradient(rgba(255, 250, 245, 0.35), rgba(255, 248, 242, 0.42)), url('/assets/shaadi-bg.webp');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.55;
+    }
     .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
-    header { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    header { background: rgba(255, 250, 245, 0.94); backdrop-filter: blur(8px); border-top: 4px solid var(--brand); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
     .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
     .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--brand); }
     .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn { border: 1px solid var(--border); background: #fff; color: var(--ink); padding: 9px 15px; border-radius: 10px; font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, #881337, #be123c); border-color: #881337; color: #fff; }
     .btn-gold { background: linear-gradient(135deg, #b45309, #d97706); border-color: #b45309; color: #fff; }
-    .hero { padding: 36px 0 32px; background: radial-gradient(circle at top right, #ffe4e6, #fffaf7 60%); border-bottom: 1px solid var(--border); }
+    .hero { padding: 36px 0 32px; background: linear-gradient(135deg, rgba(159, 18, 57, 0.08), rgba(217, 119, 6, 0.08)); border-bottom: 1px solid var(--border); }
     .hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: center; }
     .hero h1 { font-size: clamp(1.75rem, 3.2vw, 2.45rem); margin: 8px 0 10px; line-height: 1.2; }
-    .eyebrow { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ffe4e6; color: var(--brand); font-size: 0.78rem; font-weight: 700; }
+    .eyebrow { display: inline-block; padding: 4px 12px; border-radius: 999px; background: linear-gradient(135deg, #ffe4e6, #fef3c7); border: 1px solid #f5d0c5; color: var(--brand); font-size: 0.78rem; font-weight: 700; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 4px 16px rgba(159, 18, 57, 0.04); }
+    .card { background: var(--card); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 8px 24px rgba(136, 19, 55, 0.08); }
     section { padding: 28px 0; }
-    h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    h2 { margin: 0 0 8px; font-size: 1.35rem; color: #7f1d1d; }
     .muted { color: var(--muted); font-size: 0.9rem; }
     .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 18px; }
     input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; font-family: inherit; font-size: 0.9rem; background: #fff; color: var(--ink); }
     .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #fef3c7; color: var(--gold); }
     .pill.ok { background: #d1fae5; color: var(--ok); }
     .price { font-size: 1.75rem; font-weight: 800; color: var(--brand); margin: 8px 0; }
-    footer { background: #fff; border-top: 1px solid var(--border); padding: 24px 0; margin-top: 24px; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(43, 24, 29, 0.6); display: grid; place-items: center; padding: 16px; z-index: 50; }
+    footer { background: rgba(255, 250, 245, 0.92); backdrop-filter: blur(6px); border-top: 2px solid var(--border); padding: 24px 0; margin-top: 24px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(43, 24, 29, 0.65); display: grid; place-items: center; padding: 16px; z-index: 50; }
     .modal-backdrop[hidden] { display: none; }
-    .modal { background: #fff; border-radius: 16px; max-width: 460px; width: 100%; padding: 20px; border: 1px solid var(--border); }
+    .modal { background: #fffaf5; border-radius: 16px; max-width: 460px; width: 100%; padding: 20px; border: 2px solid #e7c9b8; }
     .toast { position: fixed; bottom: 20px; right: 20px; background: var(--ok); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; z-index: 60; }
   </style>
 </head>
