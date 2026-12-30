@@ -250,9 +250,12 @@ const DEFAULT_AGENT_STORE = {
       agentCode: 'BM-PNT001',
       name: 'Puneet (Owner / Admin)',
       role: 'admin',
+      email: 'Ghaintyaar5@gmail.com',
+      phone: '+91-9999999999',
       passwordHash: crypto.createHash('sha256').update('Admin@Bandhan2026').digest('hex'),
       commissionPct: 25,
       upiId: 'takkar.puneet123-2@okicici',
+      firstLoginVerified: true,
       status: 'active',
       createdAt: '2026-12-30T00:00:00.000Z',
     },
@@ -261,9 +264,12 @@ const DEFAULT_AGENT_STORE = {
       agentCode: 'BM-AG101',
       name: 'Starter Agent 101',
       role: 'agent',
+      email: 'agent101@bandhanmatrimony.in',
+      phone: '+91-9876543210',
       passwordHash: crypto.createHash('sha256').update('Bandhan@2026').digest('hex'),
       commissionPct: 20,
       upiId: 'agent101@okicici',
+      firstLoginVerified: true,
       status: 'active',
       createdAt: '2026-12-30T00:00:00.000Z',
     },
@@ -272,6 +278,7 @@ const DEFAULT_AGENT_STORE = {
   withdrawals: [],
   profiles: [],
   applications: [],
+  notifications: [],
 };
 
 function generateUniqueAgentCode(agents) {
@@ -282,6 +289,59 @@ function generateUniqueAgentCode(agents) {
   return code;
 }
 
+function maskEmail(e) {
+  const s = String(e || '');
+  const [u, d] = s.split('@');
+  if (!d) return '***';
+  return `${u.slice(0, 2)}***@${d}`;
+}
+
+function maskPhone(p) {
+  const s = String(p || '').replace(/\D/g, '');
+  if (s.length < 4) return '****';
+  return `******${s.slice(-4)}`;
+}
+
+async function dispatchEmailAndSms(store, { toEmail, toPhone, subject, message }) {
+  let emailStatus = 'queued_for_smtp';
+  let smsStatus = 'queued_for_sms_gateway';
+  if (process.env.RESEND_API_KEY && toEmail) {
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: process.env.RESEND_FROM || 'Bandhan Matrimony <no-reply@bandhan-matrimony.cloud.run>', to: [toEmail], subject, text: message }),
+      });
+      emailStatus = r.ok ? 'sent_live_email' : `email_http_${r.status}`;
+    } catch { emailStatus = 'email_network_error'; }
+  }
+  if (process.env.FAST2SMS_API_KEY && toPhone) {
+    try {
+      const digits = String(toPhone).replace(/\D/g, '').slice(-10);
+      const r = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: { authorization: process.env.FAST2SMS_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ route: 'q', message: message.slice(0, 160), numbers: digits }),
+      });
+      smsStatus = r.ok ? 'sent_live_sms' : `sms_http_${r.status}`;
+    } catch { smsStatus = 'sms_network_error'; }
+  }
+  const log = {
+    id: `NTF-${Date.now().toString().slice(-6)}`,
+    toEmail: maskEmail(toEmail),
+    toPhone: maskPhone(toPhone),
+    subject,
+    message,
+    emailStatus,
+    smsStatus,
+    createdAt: new Date().toISOString(),
+  };
+  if (!Array.isArray(store.notifications)) store.notifications = [];
+  store.notifications.unshift(log);
+  if (store.notifications.length > 50) store.notifications.length = 50;
+  return log;
+}
+
 function loadAgentStore() {
   try {
     const raw = fs.readFileSync(AGENT_STORE_FILE, 'utf8');
@@ -290,6 +350,7 @@ function loadAgentStore() {
       if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
       if (!Array.isArray(parsed.profiles)) parsed.profiles = [];
       if (!Array.isArray(parsed.applications)) parsed.applications = [];
+      if (!Array.isArray(parsed.notifications)) parsed.notifications = [];
       return parsed;
     }
   } catch {}
@@ -325,23 +386,24 @@ function verifyAgentToken(req) {
 }
 
 const AGENT_RATE_LIST = [
-  { planId: 'free_verified', name: 'Verified 18+ Free Profile Referral', priceInr: 0, commissionPct: 0, flatBonusInr: 50, duration: 'One-time', note: '₹50 bonus per genuine 18+ verified profile with photo' },
-  { planId: 'gold', name: 'Bandhan Gold Membership', priceInr: 1499, commissionPct: 20, flatBonusInr: 300, duration: '3 Months', note: '20% commission = ₹300 per paid Gold sale' },
-  { planId: 'platinum', name: 'Bandhan Platinum Membership', priceInr: 3999, commissionPct: 25, flatBonusInr: 1000, duration: '6 Months', note: '25% commission = ₹1,000 per paid Platinum sale' },
-  { planId: 'vip', name: 'Bandhan VIP Assisted Matchmaking', priceInr: 9999, commissionPct: 25, flatBonusInr: 2500, duration: '12 Months', note: '25% commission = ₹2,500 per paid VIP sale' },
+  { planId: 'free_verified', name: 'Verified 18+ Profile (Match Fixed)', priceInr: 0, commissionPct: 0, flatBonusInr: 50, duration: 'One-time', note: '₹50 bonus only when the referred match (Rishta) is officially fixed' },
+  { planId: 'gold', name: 'Bandhan Gold Membership', priceInr: 1499, commissionPct: 20, flatBonusInr: 300, duration: '3 Months', note: '20% commission = ₹300 payable once the match (Rishta) is fixed' },
+  { planId: 'platinum', name: 'Bandhan Platinum Membership', priceInr: 3999, commissionPct: 25, flatBonusInr: 1000, duration: '6 Months', note: '25% commission = ₹1,000 payable once the match (Rishta) is fixed' },
+  { planId: 'vip', name: 'Bandhan VIP Assisted Matchmaking', priceInr: 9999, commissionPct: 25, flatBonusInr: 2500, duration: '12 Months', note: '25% commission = ₹2,500 payable once the match (Rishta) is fixed' },
 ];
 
 const PAYOUT_SCHEDULE = {
-  cycle: 'Har Monday & Thursday (Weekly 2x Payout) aur 1st / 15th Monthly Settlement',
+  cycle: 'Every Monday & Thursday (Twice Weekly Payout) and 1st / 15th Monthly Settlement',
   minPayoutInr: 500,
   holdPeriodHours: 48,
   payoutMode: 'Direct UPI / GPay / Bank Transfer (0% Platform Fee)',
   adminUpi: 'takkar.puneet123-2@okicici',
   rules: [
-    'Client payment verify hone ke 48 hours (2 din) baad commission Pending se Approved status me aata hai.',
-    'Minimum payout ₹500 hai — ₹500+ Approved balance hone par next Monday/Thursday ko automatic UPI payout hota hai.',
-    'Har agent ko apna unique referral link (?ref=AGENT_ID) milta hai + manual UTR/Lead submission bhi available hai.',
-    'Fake ya duplicate profile/payment par commission reject kiya jayega.',
+    'Commission Eligibility: Commission is earned ONLY when the match (Rishta) arranged by the agent is officially FIXED and confirmed by both families.',
+    'Verification Hold: After the match is fixed and payment is verified, commission moves from Pending to Approved within 48 hours.',
+    'Minimum Withdrawal: ₹500 — Once Approved balance reaches ₹500+, you can request a withdrawal to your registered UPI ID.',
+    'Security & Notifications: All verification messages, first-time unique login passwords, and password reset links are sent to your registered Email and SMS.',
+    'Strict Policy: Fake profiles, unconfirmed matches, or duplicate entries will be rejected.',
   ],
 };
 
@@ -349,13 +411,13 @@ app.get('/api/agent/rates', (_req, res) => {
   res.json({ ok: true, rates: AGENT_RATE_LIST, payoutSchedule: PAYOUT_SCHEDULE });
 });
 
-app.post('/api/agent/login', (req, res) => {
+app.post('/api/agent/login', async (req, res) => {
   const { userId, password, agentCode } = req.body || {};
   const id = String(userId || '').trim();
   const pw = String(password || '');
   const code = String(agentCode || '').trim().toUpperCase();
   if (!id || !pw || !code) {
-    return res.status(400).json({ ok: false, error: 'Agent Code, User ID, and Password all 3 are required' });
+    return res.status(400).json({ ok: false, error: 'Agent Code, User ID, and Password are all required' });
   }
   const store = loadAgentStore();
   const agent = store.agents.find((a) => a.id.toLowerCase() === id.toLowerCase() && a.status === 'active');
@@ -363,14 +425,149 @@ app.post('/api/agent/login', (req, res) => {
   if (!agent || agent.passwordHash !== pwHash || (agent.agentCode || '').toUpperCase() !== code) {
     return res.status(401).json({ ok: false, error: 'Invalid Agent Code, User ID, or Password' });
   }
+  if (agent.firstLoginVerified === false) {
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    agent.firstLoginOtpHash = crypto.createHash('sha256').update(otp).digest('hex');
+    agent.firstLoginOtpExp = Date.now() + 15 * 60 * 1000;
+    const msgText = `Bandhan Matrimony First-Time Login Verification: Your unique one-time password is ${otp}. Valid for 15 mins. Reset link: https://bandhan-matrimony.cloud.run/agent-panel.html?forgot=1`;
+    const ntf = await dispatchEmailAndSms(store, {
+      toEmail: agent.email,
+      toPhone: agent.phone,
+      subject: 'Bandhan Matrimony — First-Time Login Unique Password',
+      message: msgText,
+    });
+    saveAgentStore(store);
+    return res.status(200).json({
+      ok: false,
+      requiresFirstTimeOtp: true,
+      maskedEmail: ntf.toEmail,
+      maskedPhone: ntf.toPhone,
+      otpPreview: process.env.RESEND_API_KEY && process.env.FAST2SMS_API_KEY ? undefined : otp,
+      message: `First-time login detected! A unique one-time password has been sent to your registered Email (${ntf.toEmail}) and SMS (${ntf.toPhone}).`,
+    });
+  }
   const token = signAgentToken(agent.id, agent.role);
   res.json({
     ok: true,
     token,
-    agent: { id: agent.id, agentCode: agent.agentCode, name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
+    agent: { id: agent.id, agentCode: agent.agentCode, name: agent.name, role: agent.role, email: agent.email, phone: agent.phone, commissionPct: agent.commissionPct, upiId: agent.upiId },
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
+});
+
+app.post('/api/agent/verify-first-login', async (req, res) => {
+  const { userId, agentCode, otp, newPassword } = req.body || {};
+  const id = String(userId || '').trim();
+  const code = String(agentCode || '').trim().toUpperCase();
+  const otpStr = String(otp || '').trim();
+  if (!id || !code || !otpStr) {
+    return res.status(400).json({ ok: false, error: 'Agent Code, User ID, and One-Time Password are required' });
+  }
+  const store = loadAgentStore();
+  const agent = store.agents.find((a) => a.id.toLowerCase() === id.toLowerCase() && (a.agentCode || '').toUpperCase() === code);
+  const otpHash = crypto.createHash('sha256').update(otpStr).digest('hex');
+  if (!agent || agent.firstLoginOtpHash !== otpHash || Date.now() > (agent.firstLoginOtpExp || 0)) {
+    return res.status(401).json({ ok: false, error: 'Invalid or expired one-time password' });
+  }
+  if (newPassword && String(newPassword).length >= 6) {
+    agent.passwordHash = crypto.createHash('sha256').update(String(newPassword)).digest('hex');
+  }
+  agent.firstLoginVerified = true;
+  delete agent.firstLoginOtpHash;
+  delete agent.firstLoginOtpExp;
+  await dispatchEmailAndSms(store, {
+    toEmail: agent.email,
+    toPhone: agent.phone,
+    subject: 'Bandhan Matrimony — Account Verified & Activated',
+    message: `Your Bandhan Matrimony Agent account (${agent.agentCode}) is now verified and active.`,
+  });
+  saveAgentStore(store);
+  const token = signAgentToken(agent.id, agent.role);
+  res.json({
+    ok: true,
+    token,
+    agent: { id: agent.id, agentCode: agent.agentCode, name: agent.name, role: agent.role, email: agent.email, phone: agent.phone, commissionPct: agent.commissionPct, upiId: agent.upiId },
+  });
+});
+
+app.post('/api/agent/forgot-password', async (req, res) => {
+  const { userId, contact } = req.body || {};
+  const idOrContact = String(userId || contact || '').trim().toLowerCase();
+  if (!idOrContact) return res.status(400).json({ ok: false, error: 'Enter your registered User ID, Email, or Mobile number' });
+  const store = loadAgentStore();
+  const agent = store.agents.find((a) =>
+    a.id.toLowerCase() === idOrContact ||
+    (a.email || '').toLowerCase() === idOrContact ||
+    String(a.phone || '').replace(/\D/g, '').endsWith(idOrContact.replace(/\D/g, '') || 'NOMATCH')
+  );
+  if (!agent) return res.status(404).json({ ok: false, error: 'No registered agent found with those details' });
+  const resetOtp = String(Math.floor(100000 + Math.random() * 900000));
+  agent.resetOtpHash = crypto.createHash('sha256').update(resetOtp).digest('hex');
+  agent.resetOtpExp = Date.now() + 15 * 60 * 1000;
+  const resetLink = `https://bandhan-matrimony.cloud.run/agent-panel.html?resetUser=${encodeURIComponent(agent.id)}&otp=${resetOtp}`;
+  const ntf = await dispatchEmailAndSms(store, {
+    toEmail: agent.email,
+    toPhone: agent.phone,
+    subject: 'Bandhan Matrimony — Password Reset Link & Verification Code',
+    message: `Reset your Bandhan Matrimony Agent password using OTP ${resetOtp} or link: ${resetLink}`,
+  });
+  saveAgentStore(store);
+  res.json({
+    ok: true,
+    userId: agent.id,
+    maskedEmail: ntf.toEmail,
+    maskedPhone: ntf.toPhone,
+    resetOtpPreview: process.env.RESEND_API_KEY && process.env.FAST2SMS_API_KEY ? undefined : resetOtp,
+    resetLinkPreview: process.env.RESEND_API_KEY && process.env.FAST2SMS_API_KEY ? undefined : resetLink,
+    message: `Password reset link and verification code sent to your registered Email (${ntf.toEmail}) and SMS (${ntf.toPhone}).`,
+  });
+});
+
+app.post('/api/agent/reset-password', async (req, res) => {
+  const { userId, otp, newPassword } = req.body || {};
+  if (!userId || !otp || !newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ ok: false, error: 'User ID, Reset Code, and New Password (min 6 chars) are required' });
+  }
+  const store = loadAgentStore();
+  const agent = store.agents.find((a) => a.id.toLowerCase() === String(userId).trim().toLowerCase());
+  const otpHash = crypto.createHash('sha256').update(String(otp).trim()).digest('hex');
+  if (!agent || agent.resetOtpHash !== otpHash || Date.now() > (agent.resetOtpExp || 0)) {
+    return res.status(401).json({ ok: false, error: 'Invalid or expired reset code' });
+  }
+  agent.passwordHash = crypto.createHash('sha256').update(String(newPassword)).digest('hex');
+  agent.firstLoginVerified = true;
+  delete agent.resetOtpHash;
+  delete agent.resetOtpExp;
+  await dispatchEmailAndSms(store, {
+    toEmail: agent.email,
+    toPhone: agent.phone,
+    subject: 'Bandhan Matrimony — Password Updated Successfully',
+    message: `Your password for Agent ${agent.agentCode} has been changed successfully.`,
+  });
+  saveAgentStore(store);
+  res.json({ ok: true, message: 'Password updated! You can now sign in with your new password.' });
+});
+
+app.post('/api/agent/change-password', async (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const { newPassword } = req.body || {};
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ ok: false, error: 'New password must be at least 6 characters' });
+  }
+  const store = loadAgentStore();
+  const agent = store.agents.find((a) => a.id === auth.id);
+  if (!agent) return res.status(404).json({ ok: false, error: 'Agent not found' });
+  agent.passwordHash = crypto.createHash('sha256').update(String(newPassword)).digest('hex');
+  await dispatchEmailAndSms(store, {
+    toEmail: agent.email,
+    toPhone: agent.phone,
+    subject: 'Bandhan Matrimony — Password Changed',
+    message: `Your Bandhan Matrimony Agent password (${agent.agentCode}) was updated.`,
+  });
+  saveAgentStore(store);
+  res.json({ ok: true, message: 'Password updated successfully!' });
 });
 
 app.get('/api/agent/dashboard', (req, res) => {
@@ -393,26 +590,30 @@ app.get('/api/agent/dashboard', (req, res) => {
   };
   res.json({
     ok: true,
-    agent: { id: me.id, agentCode: me.agentCode || 'BM-' + me.id.toUpperCase(), name: me.name, role: me.role, commissionPct: me.commissionPct, upiId: me.upiId },
+    agent: { id: me.id, agentCode: me.agentCode || 'BM-' + me.id.toUpperCase(), name: me.name, role: me.role, email: me.email || '', phone: me.phone || '', commissionPct: me.commissionPct, upiId: me.upiId },
     summary,
     leads: visibleLeads,
     withdrawals: visibleWithdrawals,
-    agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, ...rest }) => rest) : [],
+    agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, firstLoginOtpHash, resetOtpHash, ...rest }) => rest) : [],
     applications: auth.role === 'admin' ? store.applications.map(({ passwordHash, ...rest }) => rest) : [],
+    notifications: auth.role === 'admin' ? (store.notifications || []).slice(0, 15) : [],
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
 });
 
-// Public: New Agent Application (Requires KYC Document upload before submission; agent added only after Admin approval)
-app.post('/api/agent/apply', (req, res) => {
-  const { userId, name, password, phone, city, upiId, idDocType, idDocNumber, idDocDataUrl } = req.body || {};
+// Public: New Agent Application (Requires Email, Phone, Custom Password, and KYC Document upload)
+app.post('/api/agent/apply', async (req, res) => {
+  const { userId, name, password, email, phone, city, upiId, idDocType, idDocNumber, idDocDataUrl } = req.body || {};
   const id = String(userId || '').trim();
-  if (!id || !name || !password || !phone || !idDocNumber) {
-    return res.status(400).json({ ok: false, error: 'User ID, Name, Password, Phone, and Document Number are required' });
+  if (!id || !name || !password || !email || !phone || !idDocNumber) {
+    return res.status(400).json({ ok: false, error: 'User ID, Name, Custom Password, Email, Phone, and Document Number are required' });
+  }
+  if (String(password).length < 6) {
+    return res.status(400).json({ ok: false, error: 'Password must be at least 6 characters' });
   }
   if (typeof idDocDataUrl !== 'string' || !idDocDataUrl.startsWith('data:')) {
-    return res.status(400).json({ ok: false, error: 'Document upload (Aadhaar/PAN/ID Proof) is required before submitting!' });
+    return res.status(400).json({ ok: false, error: 'KYC Document upload (Aadhaar/PAN/ID Proof) is required before submitting!' });
   }
   const store = loadAgentStore();
   if (store.agents.some((a) => a.id.toLowerCase() === id.toLowerCase())) {
@@ -426,6 +627,7 @@ app.post('/api/agent/apply', (req, res) => {
     userId: id,
     name: String(name).trim().slice(0, 80),
     passwordHash: crypto.createHash('sha256').update(String(password)).digest('hex'),
+    email: String(email).trim().slice(0, 120),
     phone: String(phone).trim().slice(0, 20),
     city: String(city || '').trim().slice(0, 80),
     upiId: String(upiId || '').trim().slice(0, 80),
@@ -437,13 +639,19 @@ app.post('/api/agent/apply', (req, res) => {
     createdAt: new Date().toISOString(),
   };
   store.applications.unshift(appEntry);
+  const ntf = await dispatchEmailAndSms(store, {
+    toEmail: appEntry.email,
+    toPhone: appEntry.phone,
+    subject: 'Bandhan Matrimony — Agent Application Received',
+    message: `Thank you ${appEntry.name}! Your Agent application (${appEntry.id}) & KYC documents are received and pending Admin verification.`,
+  });
   saveAgentStore(store);
   const { passwordHash, ...safe } = appEntry;
-  res.json({ ok: true, application: safe });
+  res.json({ ok: true, application: safe, notification: ntf });
 });
 
-// Admin-only: Approve or Reject Agent Application -> Only on Approve is the agent added with a unique BM-XXXXX code
-app.post('/api/agent/admin/review-application', (req, res) => {
+// Admin-only: Approve or Reject Agent Application -> Sends verification + Unique Agent Code via Email & SMS
+app.post('/api/agent/admin/review-application', async (req, res) => {
   const auth = verifyAgentToken(req);
   if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
   const { applicationId, action, commissionPct } = req.body || {};
@@ -452,6 +660,12 @@ app.post('/api/agent/admin/review-application', (req, res) => {
   if (!appEntry) return res.status(404).json({ ok: false, error: 'Application not found' });
   if (action === 'reject') {
     appEntry.status = 'rejected';
+    await dispatchEmailAndSms(store, {
+      toEmail: appEntry.email,
+      toPhone: appEntry.phone,
+      subject: 'Bandhan Matrimony — Agent Application Update',
+      message: `Your Bandhan Matrimony Agent application (${appEntry.id}) could not be approved.`,
+    });
     saveAgentStore(store);
     return res.json({ ok: true, application: appEntry });
   }
@@ -465,22 +679,30 @@ app.post('/api/agent/admin/review-application', (req, res) => {
     agentCode: code,
     name: appEntry.name,
     role: 'agent',
+    email: appEntry.email,
+    phone: appEntry.phone,
     passwordHash: appEntry.passwordHash,
     commissionPct: Number(commissionPct) || 20,
     upiId: appEntry.upiId,
-    phone: appEntry.phone,
     city: appEntry.city,
     idDocType: appEntry.idDocType,
     idDocNumber: appEntry.idDocNumber,
+    firstLoginVerified: false,
     status: 'active',
     createdAt: new Date().toISOString(),
   };
   store.agents.push(newAgent);
   appEntry.status = 'approved';
   appEntry.assignedCode = code;
+  const ntf = await dispatchEmailAndSms(store, {
+    toEmail: appEntry.email,
+    toPhone: appEntry.phone,
+    subject: 'Bandhan Matrimony — Agent Approved & Unique Code Assigned',
+    message: `Congratulations ${appEntry.name}! Your Agent account is approved. Unique Code: ${code}, User ID: ${appEntry.userId}. On your first login, a unique verification OTP will be sent to your Email & SMS.`,
+  });
   saveAgentStore(store);
   const { passwordHash, ...safeAgent } = newAgent;
-  res.json({ ok: true, agent: safeAgent, application: appEntry });
+  res.json({ ok: true, agent: safeAgent, application: appEntry, notification: ntf });
 });
 
 app.post('/api/agent/withdraw', (req, res) => {

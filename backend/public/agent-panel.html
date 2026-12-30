@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Bandhan Matrimony — Agent Panel, Commission &amp; Rate List</title>
+  <title>Bandhan Matrimony — Official Agent Panel, Commission &amp; Rate List</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
   <style>
     :root {
@@ -15,7 +15,6 @@
       --gold: #b45309;
       --border: #e7c9b8;
       --ok: #047857;
-      --warn: #b45309;
     }
     * { box-sizing: border-box; }
     body {
@@ -56,6 +55,8 @@
     .hidden { display: none !important; }
     ul.rules { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; }
     ul.rules li { margin-bottom: 6px; }
+    .link-btn { background: none; border: none; color: var(--brand); font-weight: 700; cursor: pointer; padding: 0; font-size: 0.86rem; text-decoration: underline; }
+    .notice { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -63,65 +64,112 @@
     <div class="nav">
       <a class="logo" href="/">
         <img src="/assets/logo.webp" alt="Bandhan Matrimony" width="36" height="36" style="border-radius:10px" />
-        <span>Bandhan Matrimony — Agent &amp; Commission Panel</span>
+        <span>Bandhan Matrimony — Official Agent &amp; Commission Panel</span>
       </a>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn" href="/">← Back to Main Site</a>
+        <a class="btn" href="/">← Back to Main Website</a>
         <button class="btn btn-primary hidden" id="logoutBtn" type="button">Logout</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- LOGIN SECTION -->
+    <!-- LOGIN & REGISTRATION SECTION -->
     <section id="loginSection" class="grid-2">
       <div class="card">
         <span class="pill">Authorized Partner Portal</span>
-        <h1 style="margin-top:8px;font-size:1.5rem">Agent Login (Code + User ID + Password)</h1>
-        <p class="muted">Apna <strong>Unique Agent Code</strong>, User ID aur Password daal kar panel open karein. Bina code ke panel open nahi hoga.</p>
+        <h1 style="margin-top:8px;font-size:1.45rem">Agent Sign In (Code + User ID + Password)</h1>
+        <p class="muted">Enter your <strong>Unique Agent Code</strong>, User ID, and Password to open your dashboard. Access is blocked without a valid Agent Code.</p>
+
         <form id="loginForm" style="margin-top:14px">
           <label for="loginCode">Unique Agent Code (Required)</label>
           <input id="loginCode" placeholder="e.g. BM-AG101" required />
           <label for="loginId">Agent User ID</label>
           <input id="loginId" placeholder="e.g. agent101" required />
           <label for="loginPw">Password</label>
-          <input id="loginPw" type="password" placeholder="Enter password" required />
+          <input id="loginPw" type="password" placeholder="Enter your password" required />
           <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Sign In to Agent Panel →</button>
         </form>
+
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <button class="link-btn" id="toggleForgotBtn" type="button">Forgot Password? Reset via Registered Email &amp; SMS</button>
+        </div>
         <div id="loginMsg" class="muted" style="margin-top:10px;color:#b91c1c;font-weight:600"></div>
+
+        <!-- FIRST-TIME LOGIN UNIQUE OTP BOX -->
+        <div id="firstTimeOtpBox" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <span class="pill ok">First-Time Login Verification</span>
+          <h3 style="margin-top:8px">Enter Unique One-Time Password</h3>
+          <p class="muted" id="firstTimeInfo"></p>
+          <form id="firstTimeForm">
+            <label for="ftOtp">Unique 6-Digit Password (Sent to Email &amp; SMS)</label>
+            <input id="ftOtp" placeholder="Enter 6-digit code" required />
+            <label for="ftNewPw">Set Custom Password (Optional — Keep or Change)</label>
+            <input id="ftNewPw" type="password" minlength="6" placeholder="Min 6 characters (optional)" />
+            <button class="btn btn-gold" type="submit" style="width:100%;justify-content:center">Verify &amp; Activate Account →</button>
+          </form>
+          <div id="ftMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
+        </div>
+
+        <!-- FORGOT PASSWORD BOX -->
+        <div id="forgotBox" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <span class="pill">Password Recovery</span>
+          <h3 style="margin-top:8px">Reset Password via Registered Email &amp; SMS</h3>
+          <form id="forgotForm">
+            <label for="fpContact">Registered User ID, Email, or Mobile Number</label>
+            <input id="fpContact" placeholder="e.g. rohit202 or rohit@gmail.com" required />
+            <button class="btn btn-gold" type="submit" style="width:100%;justify-content:center">Send Reset Link &amp; Code →</button>
+          </form>
+          <div id="fpMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
+
+          <form id="resetForm" class="hidden" style="margin-top:12px">
+            <input type="hidden" id="rpUserId" />
+            <label for="rpOtp">Verification Code (Sent to Email &amp; SMS)</label>
+            <input id="rpOtp" placeholder="Enter 6-digit reset code" required />
+            <label for="rpNewPw">Choose Your New Password (Min 6 chars)</label>
+            <input id="rpNewPw" type="password" minlength="6" placeholder="Enter your custom password" required />
+            <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Save New Password →</button>
+          </form>
+          <div id="rpMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
+        </div>
       </div>
 
       <div class="card">
-        <span class="pill ok">Quick Payout Info</span>
-        <h2 style="margin-top:8px">Payment Kab Hogi? (Payout Schedule)</h2>
-        <ul class="rules" id="publicPayoutRules">
-          <li><strong>Payout Cycle:</strong> Har <strong>Monday &amp; Thursday</strong> (Weekly 2x) aur har mahine ki <strong>1st &amp; 15th</strong> tareekh ko.</li>
-          <li><strong>Verification Hold:</strong> Client payment verify hone ke <strong>48 Hours (2 din)</strong> baad commission <em>Approved</em> hota hai.</li>
-          <li><strong>Minimum Payout:</strong> <strong>₹500</strong> (₹500+ Approved balance hote hi next cycle me transfer).</li>
-          <li><strong>Payment Mode:</strong> Seedhe aapke <strong>UPI / GPay / Bank Account</strong> me (0% deduction).</li>
+        <span class="pill ok">Commission &amp; Payout Policy</span>
+        <h2 style="margin-top:8px">When Is Commission Paid? (Payout Schedule)</h2>
+        <div class="notice">
+          <strong>Important Match Rule:</strong> Commission is earned and approved <strong>ONLY when the match (Rishta) arranged by the agent is officially FIXED</strong> and confirmed by both families.
+        </div>
+        <ul class="rules" id="publicPayoutRules" style="margin-top:12px">
+          <li><strong>Payout Cycle:</strong> Every Monday &amp; Thursday (Twice Weekly) and 1st / 15th Monthly Settlement.</li>
+          <li><strong>Verification Hold:</strong> 48 hours after the match is fixed and payment is verified.</li>
+          <li><strong>Minimum Withdrawal:</strong> ₹500 via Direct UPI / GPay / Bank Transfer (0% fee).</li>
+          <li><strong>Email &amp; SMS Alerts:</strong> Verification messages, first-time unique login password, and password reset links are sent to your registered Email and SMS.</li>
         </ul>
       </div>
 
+      <!-- NEW AGENT REGISTRATION (KYC DOCUMENTS REQUIRED) -->
       <div class="card" style="grid-column:1 / -1">
         <span class="pill">Become a Bandhan Matrimony Agent</span>
-        <h2 style="margin-top:8px">New Agent Registration (Documents Upload Zaroori Hai)</h2>
-        <p class="muted">Pehle apna Aadhaar / PAN / ID Proof upload karke submit karein. Admin document verify karne ke baad hi aapka Agent account aur Unique Code (<code>BM-XXXXX</code>) activate hoga.</p>
+        <h2 style="margin-top:8px">New Agent Registration (KYC Document Upload Required)</h2>
+        <p class="muted">Choose your own password and upload your Aadhaar / PAN / ID Proof. Your agent account and Unique Code (<code>BM-XXXXX</code>) are activated only after Admin verifies your documents. On your first login, a unique verification password will be sent to your registered Email &amp; SMS.</p>
         <form id="applyAgentForm" class="grid-2" style="margin-top:12px">
           <div>
             <label for="appName">Full Name</label><input id="appName" placeholder="e.g. Rohit Kumar" required />
-            <label for="appPhone">Mobile / WhatsApp</label><input id="appPhone" placeholder="e.g. 9876543210" required />
+            <label for="appEmail">Registered Email Address (For OTP &amp; Verification)</label><input id="appEmail" type="email" placeholder="e.g. rohit@gmail.com" required />
+            <label for="appPhone">Registered Mobile / SMS Number</label><input id="appPhone" placeholder="e.g. +91-9876543210" required />
             <label for="appCity">City / State</label><input id="appCity" placeholder="e.g. Lucknow, UP" required />
-            <label for="appUpi">Your UPI ID (For Commission Payout)</label><input id="appUpi" placeholder="e.g. rohit@okicici" required />
+            <label for="appUpi">Your UPI ID (For Commission Payouts)</label><input id="appUpi" placeholder="e.g. rohit@okicici" required />
           </div>
           <div>
             <label for="appUserId">Choose User ID</label><input id="appUserId" placeholder="e.g. rohit202" required />
-            <label for="appPw">Choose Password</label><input id="appPw" type="password" placeholder="Create strong password" required />
+            <label for="appPw">Choose Your Own Password (Min 6 characters)</label><input id="appPw" type="password" minlength="6" placeholder="Create your custom password" required />
             <div class="grid-2" style="gap:10px">
               <div>
-                <label for="appDocType">Document Type</label>
-                <select id="appDocType"><option value="Aadhaar">Aadhaar Card</option><option value="PAN">PAN Card</option><option value="Voter ID">Voter ID / DL</option></select>
+                <label for="appDocType">KYC Document Type</label>
+                <select id="appDocType"><option value="Aadhaar">Aadhaar Card</option><option value="PAN">PAN Card</option><option value="Voter ID">Voter ID / Driving License</option></select>
               </div>
-              <div><label for="appDocNum">Document Number</label><input id="appDocNum" placeholder="Last 4-12 digits" required /></div>
+              <div><label for="appDocNum">Document Number</label><input id="appDocNum" placeholder="ID Number" required /></div>
             </div>
             <label for="appDocFile">Upload ID Document (Photo / PDF — Required)</label>
             <input id="appDocFile" type="file" accept="image/*,.pdf" required />
@@ -148,53 +196,61 @@
       </div>
 
       <div class="grid-4">
-        <div class="kpi"><div class="kpi-label">Total Leads / Sales</div><div class="kpi-val" id="kpiLeads">0</div></div>
-        <div class="kpi"><div class="kpi-label">Pending Commission</div><div class="kpi-val" id="kpiPending">₹0</div></div>
-        <div class="kpi"><div class="kpi-label">Approved (Ready)</div><div class="kpi-val" id="kpiApproved" style="color:#047857">₹0</div></div>
+        <div class="kpi"><div class="kpi-label">Total Match Claims</div><div class="kpi-val" id="kpiLeads">0</div></div>
+        <div class="kpi"><div class="kpi-label">Pending (Match In Progress)</div><div class="kpi-val" id="kpiPending">₹0</div></div>
+        <div class="kpi"><div class="kpi-label">Approved (Rishta Fixed)</div><div class="kpi-val" id="kpiApproved" style="color:#047857">₹0</div></div>
         <div class="kpi"><div class="kpi-label">Total Paid Out</div><div class="kpi-val" id="kpiPaid" style="color:#b45309">₹0</div></div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h2>New Client / Sale Entry (Commission Claim)</h2>
-          <p class="muted">Jab aapka client plan purchase kare ya verified profile banaye, yahan details submit karein:</p>
+          <h2>Submit Match / Commission Claim</h2>
+          <p class="muted">Commission is approved and paid <strong>only when the match (Rishta) is officially fixed</strong>. Submit client &amp; payment details below:</p>
           <form id="leadForm" style="margin-top:10px">
             <label for="cName">Client Full Name</label>
             <input id="cName" placeholder="e.g. Rahul Sharma" required />
             <label for="cPhone">Client Mobile / WhatsApp</label>
             <input id="cPhone" placeholder="e.g. 9876543210" required />
-            <label for="cPlan">Plan / Commission Tier</label>
+            <label for="cPlan">Membership / Match Tier</label>
             <select id="cPlan">
-              <option value="gold">Bandhan Gold (₹1,499) — Commission: ₹300 (20%)</option>
-              <option value="platinum">Bandhan Platinum (₹3,999) — Commission: ₹1,000 (25%)</option>
-              <option value="vip">Bandhan VIP Assisted (₹9,999) — Commission: ₹2,500 (25%)</option>
-              <option value="free_verified">Verified 18+ Free Profile — Bonus: ₹50</option>
+              <option value="gold">Bandhan Gold (₹1,499) — Commission: ₹300 (20% on Rishta Fixed)</option>
+              <option value="platinum">Bandhan Platinum (₹3,999) — Commission: ₹1,000 (25% on Rishta Fixed)</option>
+              <option value="vip">Bandhan VIP Assisted (₹9,999) — Commission: ₹2,500 (25% on Rishta Fixed)</option>
+              <option value="free_verified">Verified 18+ Profile — Bonus: ₹50 (on Rishta Fixed)</option>
             </select>
-            <label for="cUtr">UPI UTR / Razorpay Payment ID (if paid)</label>
-            <input id="cUtr" placeholder="e.g. 436512890123 or Pending" />
-            <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Submit Entry for Commission →</button>
+            <label for="cUtr">UPI UTR / Razorpay Payment ID / Match Note</label>
+            <input id="cUtr" placeholder="e.g. 436512890123 or Rishta Fixed with..." />
+            <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Submit Match Claim →</button>
           </form>
           <div id="leadMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
         </div>
 
         <div class="card">
-          <h2>Payment Rules &amp; Settlement Timeline</h2>
+          <h2>Commission Rules &amp; Change Password</h2>
           <ul class="rules" id="dashPayoutRules"></ul>
+          <form id="changePwForm" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <label for="newCustomPw">Change My Password (Choose Any Custom Password)</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="newCustomPw" type="password" minlength="6" placeholder="New password (min 6 chars)" required style="margin-bottom:0" />
+              <button class="btn" type="submit">Update Password</button>
+            </div>
+          </form>
+          <div id="cpwMsg" class="muted" style="margin-top:6px;font-weight:600"></div>
         </div>
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <h2>Submitted Leads &amp; Commission Status</h2>
+          <h2>Submitted Match Claims &amp; Commission Status</h2>
           <span class="pill">Live Tracker</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Lead ID</th><th>Agent</th><th>Client</th><th>Plan</th><th>Plan Price</th><th>Commission</th><th>UTR / Ref</th><th>Status</th><th>Action</th></tr>
+              <tr><th>Claim ID</th><th>Agent</th><th>Client</th><th>Plan</th><th>Plan Price</th><th>Commission</th><th>UTR / Match Note</th><th>Status</th><th>Action</th></tr>
             </thead>
             <tbody id="leadRows">
-              <tr><td colspan="9" class="muted">No leads submitted yet.</td></tr>
+              <tr><td colspan="9" class="muted">No match claims submitted yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -205,7 +261,7 @@
         <div class="card">
           <span class="pill ok" id="withdrawableBadge">Withdrawable: ₹0</span>
           <h2 style="margin-top:8px">Request Withdrawal (UPI Payout)</h2>
-          <p class="muted">Minimum withdrawal <strong>₹500</strong> hai. Approved balance aate hi aap yahan se withdrawal request kar sakte hain.</p>
+          <p class="muted">Minimum withdrawal is <strong>₹500</strong>. Once your match is fixed and approved, request a direct UPI payout below.</p>
           <form id="withdrawForm" style="margin-top:10px">
             <label for="wAmt">Withdrawal Amount (₹500+)</label>
             <input id="wAmt" type="number" min="500" placeholder="e.g. 500" required />
@@ -239,11 +295,11 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div>
             <span class="pill ok">Live on Main Website</span>
-            <h2 style="margin-top:6px" id="cpFormTitle">Upload Customer Photo &amp; Details (Sirf Aapke Customers)</h2>
+            <h2 style="margin-top:6px" id="cpFormTitle">Upload Customer Photo &amp; Details (Your Customers Only)</h2>
           </div>
           <a class="btn" href="/#matches" target="_blank" rel="noopener">View Live on Website ↗</a>
         </div>
-        <p class="muted">Jo bhi customer pic &amp; details aap yahan upload karenge, woh turant main website (<a href="/#matches" target="_blank">bandhan-matrimony.cloud.run</a>) par dikhegi. Aap sirf apne upload kiye customers ki details edit/delete kar sakte hain.</p>
+        <p class="muted">Customer photos and details uploaded here appear immediately on the main website (<a href="/#matches" target="_blank">bandhan-matrimony.cloud.run</a>). Agents can edit or delete only their own uploaded customers.</p>
         <form id="customerProfileForm" class="grid-2" style="margin-top:12px">
           <input type="hidden" id="cpEditId" value="" />
           <div>
@@ -273,7 +329,7 @@
               </div>
               <div><label for="cpCity">City / Country</label><input id="cpCity" placeholder="e.g. Jaipur, India" required /></div>
             </div>
-            <label for="cpRole">Profession / Job</label>
+            <label for="cpRole">Profession / Occupation</label>
             <input id="cpRole" placeholder="e.g. Software Engineer" required />
             <label for="cpEdu">Education</label>
             <input id="cpEdu" placeholder="e.g. B.Tech / MBA" />
@@ -303,12 +359,12 @@
       <!-- ADMIN ONLY SECTION -->
       <div id="adminCard" class="card hidden">
         <span class="pill err">Owner / Admin Controls</span>
-        <h2 style="margin-top:8px">Create New Agent ID &amp; Password</h2>
+        <h2 style="margin-top:8px">Create New Agent Account</h2>
         <form id="createAgentForm" class="grid-2" style="margin-top:10px">
           <div><label>New Agent User ID</label><input id="naId" placeholder="e.g. agent102" required /></div>
           <div><label>Agent Full Name</label><input id="naName" placeholder="e.g. Amit Verma" required /></div>
           <div><label>Unique Agent Code (Blank = Auto BM-XXXXX)</label><input id="naCode" placeholder="e.g. BM-AMIT02 (optional)" /></div>
-          <div><label>Password</label><input id="naPw" placeholder="Set strong password" required /></div>
+          <div><label>Password</label><input id="naPw" placeholder="Set custom password" required /></div>
           <div><label>Commission %</label><input id="naPct" type="number" value="20" min="5" max="50" /></div>
           <div><label>Agent UPI ID (For Payout)</label><input id="naUpi" placeholder="e.g. amit@okicici" /></div>
           <div style="display:flex;align-items:flex-end;padding-bottom:10px">
@@ -316,18 +372,28 @@
           </div>
         </form>
         <div id="naMsg" class="muted" style="font-weight:600;margin-bottom:10px"></div>
-        <h3>Pending Agent Applications (Document Verification)</h3>
+
+        <h3>Pending Agent Applications (KYC Document Verification)</h3>
         <div class="table-wrap" style="margin-bottom:16px">
           <table>
-            <thead><tr><th>App ID</th><th>Applicant</th><th>User ID</th><th>Document</th><th>Doc File</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody id="appListRows"><tr><td colspan="7" class="muted">No applications yet.</td></tr></tbody>
+            <thead><tr><th>App ID</th><th>Applicant</th><th>User ID &amp; Contact</th><th>Document</th><th>Doc File</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="appListRows"><tr><td colspan="7" class="muted">No pending applications.</td></tr></tbody>
           </table>
         </div>
+
         <h3>Active Agents List</h3>
+        <div class="table-wrap" style="margin-bottom:16px">
+          <table>
+            <thead><tr><th>Agent Code</th><th>User ID</th><th>Name</th><th>Email / Phone</th><th>Commission %</th><th>UPI ID</th></tr></thead>
+            <tbody id="agentListRows"></tbody>
+          </table>
+        </div>
+
+        <h3>Recent Email &amp; SMS Verification Dispatch Log</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Agent Code</th><th>User ID</th><th>Name</th><th>Role</th><th>Commission %</th><th>UPI ID</th></tr></thead>
-            <tbody id="agentListRows"></tbody>
+            <thead><tr><th>ID</th><th>Recipient</th><th>Subject</th><th>Delivery</th><th>Message</th></tr></thead>
+            <tbody id="ntfRows"><tr><td colspan="5" class="muted">No notifications dispatched yet.</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -336,13 +402,13 @@
     <!-- RATE LIST (ALWAYS VISIBLE) -->
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <h2>Bandhan Matrimony — Official Agent Rate List &amp; Commission</h2>
+        <h2>Bandhan Matrimony — Official Agent Rate List &amp; Commission (Payable on Match Fixed)</h2>
         <span class="pill ok">Updated 2026</span>
       </div>
       <div class="table-wrap" style="margin-top:10px">
         <table>
           <thead>
-            <tr><th>Membership / Service</th><th>Validity</th><th>Customer Price</th><th>Agent Commission %</th><th>Agent Earning (₹)</th><th>Details</th></tr>
+            <tr><th>Membership / Service</th><th>Validity</th><th>Customer Price</th><th>Agent Commission %</th><th>Agent Earning (₹)</th><th>Commission Eligibility</th></tr>
           </thead>
           <tbody id="rateRows"></tbody>
         </table>
@@ -353,6 +419,7 @@
   <script>
     let authToken = localStorage.getItem('bandhan_agent_token') || '';
     let currentAgent = null;
+    let pendingFirstLogin = null;
 
     async function loadPublicRates() {
       const res = await fetch('/api/agent/rates');
@@ -378,9 +445,8 @@
       if (!ps) return;
       const html = `
         <li><strong>Payout Cycle:</strong> ${ps.cycle}</li>
-        <li><strong>Verification Hold:</strong> ${ps.holdPeriodHours} Hours (2 din) verification ke baad Approved</li>
-        <li><strong>Minimum Payout:</strong> ₹${ps.minPayoutInr}</li>
-        <li><strong>Mode:</strong> ${ps.payoutMode}</li>
+        <li><strong>Verification Hold:</strong> ${ps.holdPeriodHours} Hours after match is fixed &amp; verified</li>
+        <li><strong>Minimum Payout:</strong> ₹${ps.minPayoutInr} (${ps.payoutMode})</li>
         ${(ps.rules || []).map((x) => `<li>${x}</li>`).join('')}
       `;
       document.getElementById('publicPayoutRules').innerHTML = html;
@@ -407,7 +473,7 @@
       document.getElementById('agentWelcome').textContent = `${data.agent.name} · Code: ${data.agent.agentCode}`;
       document.getElementById('agentRoleBadge').textContent = data.agent.role === 'admin' ? `OWNER / ADMIN · ${data.agent.agentCode}` : `AGENT · ${data.agent.agentCode} · ${data.agent.commissionPct}%`;
       const refUrl = `${location.origin}/?ref=${encodeURIComponent(data.agent.agentCode)}`;
-      document.getElementById('agentMeta').textContent = `User ID: ${data.agent.id} · UPI: ${data.agent.upiId || 'Not set'} · Referral Link: ${refUrl}`;
+      document.getElementById('agentMeta').textContent = `User ID: ${data.agent.id} · Email: ${data.agent.email || '—'} · Phone: ${data.agent.phone || '—'} · UPI: ${data.agent.upiId || 'Not set'} · Referral Link: ${refUrl}`;
 
       document.getElementById('kpiLeads').textContent = String(data.summary.totalLeads);
       document.getElementById('kpiPending').textContent = '₹' + data.summary.pendingInr.toLocaleString('en-IN');
@@ -425,13 +491,13 @@
             <td>₹${l.amountInr}</td>
             <td style="color:#047857;font-weight:700">₹${l.commissionInr}</td>
             <td class="muted">${l.utrRef}</td>
-            <td><span class="pill ${l.status === 'paid' || l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'err' : ''}">${l.status.toUpperCase()}</span></td>
+            <td><span class="pill ${l.status === 'paid' || l.status === 'approved' ? 'ok' : l.status === 'rejected' ? 'err' : ''}">${l.status === 'approved' ? 'RISHTA FIXED (APPROVED)' : l.status.toUpperCase()}</span></td>
             <td>${isAdmin ? `
-              <button class="btn" style="padding:4px 8px;font-size:0.75rem" onclick="setLeadStatus('${l.id}','approved')">Approve</button>
+              <button class="btn" style="padding:4px 8px;font-size:0.75rem" onclick="setLeadStatus('${l.id}','approved')">Mark Rishta Fixed</button>
               <button class="btn btn-primary" style="padding:4px 8px;font-size:0.75rem" onclick="setLeadStatus('${l.id}','paid')">Mark Paid</button>
             ` : '—'}</td>
           </tr>`).join('')
-        : '<tr><td colspan="9" class="muted">No leads submitted yet. Submit your first client entry above!</td></tr>';
+        : '<tr><td colspan="9" class="muted">No match claims submitted yet.</td></tr>';
 
       document.getElementById('withdrawableBadge').textContent = `Withdrawable: ₹${(data.summary.withdrawableInr || 0).toLocaleString('en-IN')}`;
       document.getElementById('totalWithdrawnBadge').textContent = `Paid: ₹${(data.summary.totalWithdrawnInr || 0).toLocaleString('en-IN')}`;
@@ -459,8 +525,8 @@
           ? apps.map((ap) => `
             <tr>
               <td><strong>${ap.id}</strong></td>
-              <td>${ap.name}<br><span class="muted">${ap.phone} · ${ap.city || ''}</span></td>
-              <td><strong>${ap.userId}</strong><br><span class="muted">${ap.upiId || ''}</span></td>
+              <td>${ap.name}<br><span class="muted">${ap.city || ''}</span></td>
+              <td><strong>${ap.userId}</strong><br><span class="muted">${ap.email || ''} · ${ap.phone}</span></td>
               <td>${ap.idDocType}<br><span class="muted">${ap.idDocNumber}</span></td>
               <td>${ap.idDocDataUrl ? `<a class="btn" style="padding:4px 8px;font-size:0.75rem" href="${ap.idDocDataUrl}" target="_blank" rel="noopener">View Doc</a>` : '—'}</td>
               <td><span class="pill ${ap.status === 'approved' ? 'ok' : ap.status === 'rejected' ? 'err' : ''}">${ap.status.toUpperCase()}</span>${ap.assignedCode ? `<br><span class="pill ok">${ap.assignedCode}</span>` : ''}</td>
@@ -471,8 +537,12 @@
             </tr>`).join('')
           : '<tr><td colspan="7" class="muted">No pending applications.</td></tr>';
         document.getElementById('agentListRows').innerHTML = (data.agents || []).map((a) => `
-          <tr><td><span class="pill ok">${a.agentCode || '—'}</span></td><td><strong>${a.id}</strong></td><td>${a.name}</td><td>${a.role}</td><td>${a.commissionPct}%</td><td>${a.upiId || '—'}</td></tr>
+          <tr><td><span class="pill ok">${a.agentCode || '—'}</span></td><td><strong>${a.id}</strong></td><td>${a.name}</td><td class="muted">${a.email || '—'}<br>${a.phone || '—'}</td><td>${a.commissionPct}%</td><td>${a.upiId || '—'}</td></tr>
         `).join('');
+        const ntfs = data.notifications || [];
+        document.getElementById('ntfRows').innerHTML = ntfs.length
+          ? ntfs.map((n) => `<tr><td><strong>${n.id}</strong></td><td class="muted">${n.toEmail}<br>${n.toPhone}</td><td>${n.subject}</td><td class="muted">${n.emailStatus} / ${n.smsStatus}</td><td class="muted">${n.message}</td></tr>`).join('')
+          : '<tr><td colspan="5" class="muted">No notifications dispatched yet.</td></tr>';
       } else {
         adminCard.classList.add('hidden');
       }
@@ -480,6 +550,126 @@
       renderRules(data.payoutSchedule);
       loadCustomerProfiles();
     }
+
+    document.getElementById('toggleForgotBtn').addEventListener('click', () => {
+      document.getElementById('forgotBox').classList.toggle('hidden');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('loginMsg');
+      msg.style.color = '#6e565c';
+      msg.textContent = 'Signing in...';
+      const agentCode = document.getElementById('loginCode').value.trim();
+      const userId = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPw').value;
+      const res = await fetch('/api/agent/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentCode, userId, password }),
+      });
+      const data = await res.json();
+      if (data.requiresFirstTimeOtp) {
+        pendingFirstLogin = { agentCode, userId };
+        document.getElementById('firstTimeOtpBox').classList.remove('hidden');
+        document.getElementById('firstTimeInfo').textContent = `${data.message}${data.otpPreview ? ' [One-Time Password: ' + data.otpPreview + ']' : ''}`;
+        msg.textContent = '';
+        return;
+      }
+      if (!res.ok || !data.ok) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Login failed';
+        return;
+      }
+      authToken = data.token;
+      localStorage.setItem('bandhan_agent_token', authToken);
+      msg.textContent = '';
+      document.getElementById('firstTimeOtpBox').classList.add('hidden');
+      loadDashboard();
+    });
+
+    document.getElementById('firstTimeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingFirstLogin) return;
+      const msg = document.getElementById('ftMsg');
+      const res = await fetch('/api/agent/verify-first-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agentCode: pendingFirstLogin.agentCode,
+          userId: pendingFirstLogin.userId,
+          otp: document.getElementById('ftOtp').value.trim(),
+          newPassword: document.getElementById('ftNewPw').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Verification failed';
+        return;
+      }
+      authToken = data.token;
+      localStorage.setItem('bandhan_agent_token', authToken);
+      document.getElementById('firstTimeOtpBox').classList.add('hidden');
+      loadDashboard();
+    });
+
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('fpMsg');
+      const res = await fetch('/api/agent/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact: document.getElementById('fpContact').value.trim() }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.style.color = '#047857';
+        msg.textContent = `${data.message}${data.resetOtpPreview ? ' [Code: ' + data.resetOtpPreview + ']' : ''}`;
+        document.getElementById('rpUserId').value = data.userId;
+        document.getElementById('resetForm').classList.remove('hidden');
+      } else {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Request failed';
+      }
+    });
+
+    document.getElementById('resetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('rpMsg');
+      const res = await fetch('/api/agent/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: document.getElementById('rpUserId').value,
+          otp: document.getElementById('rpOtp').value.trim(),
+          newPassword: document.getElementById('rpNewPw').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.style.color = '#047857';
+        msg.textContent = '✓ ' + data.message;
+        e.target.reset();
+      } else {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Reset failed';
+      }
+    });
+
+    document.getElementById('changePwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('cpwMsg');
+      const res = await fetch('/api/agent/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        body: JSON.stringify({ newPassword: document.getElementById('newCustomPw').value }),
+      });
+      const data = await res.json();
+      msg.style.color = data.ok ? '#047857' : '#b91c1c';
+      msg.textContent = data.ok ? '✓ ' + data.message : (data.error || 'Update failed');
+      if (data.ok) e.target.reset();
+    });
 
     window.reviewApp = async function(applicationId, action) {
       const commissionPct = action === 'approve' ? Number(prompt('Set Agent Commission %:', '20') || 20) : 20;
@@ -490,7 +680,7 @@
       });
       const data = await res.json();
       if (data.ok && data.agent) {
-        alert(`✓ Agent ${data.agent.name} Approved & Added!\nUnique Agent Code: ${data.agent.agentCode}\nUser ID: ${data.agent.id}`);
+        alert(`✓ Agent ${data.agent.name} Approved & Added!\nUnique Agent Code: ${data.agent.agentCode}\nEmail & SMS Notification Sent.`);
       }
       loadDashboard();
     };
@@ -501,7 +691,7 @@
       const file = document.getElementById('appDocFile').files?.[0];
       if (!file) {
         msg.style.color = '#b91c1c';
-        msg.textContent = 'Document upload is required before submitting!';
+        msg.textContent = 'KYC Document upload is required before submitting!';
         return;
       }
       msg.style.color = '#6e565c';
@@ -518,6 +708,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: document.getElementById('appName').value.trim(),
+          email: document.getElementById('appEmail').value.trim(),
           phone: document.getElementById('appPhone').value.trim(),
           city: document.getElementById('appCity').value.trim(),
           upiId: document.getElementById('appUpi').value.trim(),
@@ -531,7 +722,7 @@
       const data = await res.json();
       if (data.ok) {
         msg.style.color = '#047857';
-        msg.textContent = `✓ Application ${data.application.id} submitted with documents! Admin verify karke approve karega, uske baad aapka Unique Agent Code & Login activate hoga.`;
+        msg.textContent = `✓ Application ${data.application.id} submitted with KYC documents! Verification confirmation sent to your Email & SMS. Once Admin approves, your Unique Agent Code will be sent.`;
         e.target.reset();
       } else {
         msg.style.color = '#b91c1c';
@@ -549,7 +740,7 @@
     };
 
     window.setWithdrawStatus = async function(withdrawalId, status) {
-      const payoutUtr = prompt('Enter UPI Transaction / UTR Reference (or leave default):', 'UPI-PAID-' + Date.now().toString().slice(-6)) || 'UPI-PAID';
+      const payoutUtr = prompt('Enter UPI Transaction / UTR Reference:', 'UPI-PAID-' + Date.now().toString().slice(-6)) || 'UPI-PAID';
       await fetch('/api/agent/admin/withdraw-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
@@ -581,30 +772,6 @@
       }
     });
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('loginMsg');
-      msg.textContent = 'Signing in...';
-      const res = await fetch('/api/agent/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentCode: document.getElementById('loginCode').value.trim(),
-          userId: document.getElementById('loginId').value.trim(),
-          password: document.getElementById('loginPw').value,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        msg.textContent = data.error || 'Login failed';
-        return;
-      }
-      authToken = data.token;
-      localStorage.setItem('bandhan_agent_token', authToken);
-      msg.textContent = '';
-      loadDashboard();
-    });
-
     document.getElementById('leadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('leadMsg');
@@ -621,7 +788,7 @@
       const data = await res.json();
       if (data.ok) {
         msg.style.color = '#047857';
-        msg.textContent = `✓ Lead ${data.lead.id} submitted! Commission ₹${data.lead.commissionInr} (Pending verification)`;
+        msg.textContent = `✓ Match Claim ${data.lead.id} submitted! Commission ₹${data.lead.commissionInr} (Pending until Rishta is fixed).`;
         e.target.reset();
         loadDashboard();
       } else {
@@ -724,7 +891,7 @@
               <button class="btn" style="padding:5px 10px;font-size:0.78rem;color:#b91c1c" onclick="deleteCustomerProfile('${p.id}')">Delete</button>
             </td>
           </tr>`).join('')
-        : '<tr><td colspan="5" class="muted">No customers uploaded yet. Upload your first customer above!</td></tr>';
+        : '<tr><td colspan="5" class="muted">No customers uploaded yet.</td></tr>';
     }
 
     function resetCpForm() {
@@ -732,7 +899,7 @@
       document.getElementById('customerProfileForm').reset();
       cpPhotoDataUrl = '';
       document.getElementById('cpPreviewWrap').style.display = 'none';
-      document.getElementById('cpFormTitle').textContent = 'Upload Customer Photo & Details (Sirf Aapke Customers)';
+      document.getElementById('cpFormTitle').textContent = 'Upload Customer Photo & Details (Your Customers Only)';
       document.getElementById('cpSubmitBtn').textContent = 'Upload Customer to Live Website →';
       document.getElementById('cpCancelEditBtn').classList.add('hidden');
     }
@@ -807,6 +974,19 @@
         msg.textContent = data.error || 'Failed to save customer';
       }
     });
+
+    // Auto-handle Forgot Password reset link params (?resetUser=...&otp=...)
+    (function checkResetQuery() {
+      const sp = new URLSearchParams(location.search);
+      const ru = sp.get('resetUser');
+      const ro = sp.get('otp');
+      if (ru && ro) {
+        document.getElementById('forgotBox').classList.remove('hidden');
+        document.getElementById('resetForm').classList.remove('hidden');
+        document.getElementById('rpUserId').value = ru;
+        document.getElementById('rpOtp').value = ro;
+      }
+    })();
 
     loadPublicRates();
     loadDashboard();
