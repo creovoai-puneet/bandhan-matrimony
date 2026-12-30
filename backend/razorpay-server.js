@@ -27,7 +27,9 @@ const express = require('express');
 const cors = require('cors');
 const Razorpay = require('razorpay');
 
+const { applyFirewall } = require('./firewall.cjs');
 const app = express();
+app.use((req, res, next) => { if (!applyFirewall(req, res)) next(); });
 app.use(
   cors({
     origin: process.env.ALLOWED_ORIGIN ? process.env.ALLOWED_ORIGIN.split(',') : '*',
@@ -235,6 +237,210 @@ app.get('/api/plans', (_req, res) => {
       { id: 'platinum', name: 'Bandhan Platinum', priceInr: 3999, duration: '6 Months', features: ['Everything in Gold', 'Top Spotlight Placement', 'Dedicated Family Match Support'] },
     ],
   });
+});
+
+const fs = require('fs');
+const AGENT_STORE_FILE = '/tmp/bandhan-agents-store.json';
+const AGENT_TOKEN_SECRET = process.env.AGENT_TOKEN_SECRET || crypto.randomBytes(24).toString('hex');
+
+const DEFAULT_AGENT_STORE = {
+  agents: [
+    {
+      id: 'puneet-admin',
+      name: 'Puneet (Owner / Admin)',
+      role: 'admin',
+      passwordHash: crypto.createHash('sha256').update('Admin@Bandhan2026').digest('hex'),
+      commissionPct: 25,
+      upiId: 'takkar.puneet123-2@okicici',
+      status: 'active',
+      createdAt: '2026-12-30T00:00:00.000Z',
+    },
+    {
+      id: 'agent101',
+      name: 'Starter Agent 101',
+      role: 'agent',
+      passwordHash: crypto.createHash('sha256').update('Bandhan@2026').digest('hex'),
+      commissionPct: 20,
+      upiId: 'agent101@okicici',
+      status: 'active',
+      createdAt: '2026-12-30T00:00:00.000Z',
+    },
+  ],
+  leads: [],
+};
+
+function loadAgentStore() {
+  try {
+    const raw = fs.readFileSync(AGENT_STORE_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.agents) && Array.isArray(parsed.leads)) return parsed;
+  } catch {}
+  return JSON.parse(JSON.stringify(DEFAULT_AGENT_STORE));
+}
+
+function saveAgentStore(store) {
+  try {
+    fs.writeFileSync(AGENT_STORE_FILE, JSON.stringify(store, null, 2));
+  } catch {}
+}
+
+function signAgentToken(agentId, role) {
+  const payload = Buffer.from(JSON.stringify({ id: agentId, role, exp: Date.now() + 7 * 86400000 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', AGENT_TOKEN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAgentToken(req) {
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', AGENT_TOKEN_SECRET).update(payload).digest('base64url');
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.id || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+const AGENT_RATE_LIST = [
+  { planId: 'free_verified', name: 'Verified 18+ Free Profile Referral', priceInr: 0, commissionPct: 0, flatBonusInr: 50, duration: 'One-time', note: '₹50 bonus per genuine 18+ verified profile with photo' },
+  { planId: 'gold', name: 'Bandhan Gold Membership', priceInr: 1499, commissionPct: 20, flatBonusInr: 300, duration: '3 Months', note: '20% commission = ₹300 per paid Gold sale' },
+  { planId: 'platinum', name: 'Bandhan Platinum Membership', priceInr: 3999, commissionPct: 25, flatBonusInr: 1000, duration: '6 Months', note: '25% commission = ₹1,000 per paid Platinum sale' },
+  { planId: 'vip', name: 'Bandhan VIP Assisted Matchmaking', priceInr: 9999, commissionPct: 25, flatBonusInr: 2500, duration: '12 Months', note: '25% commission = ₹2,500 per paid VIP sale' },
+];
+
+const PAYOUT_SCHEDULE = {
+  cycle: 'Har Monday & Thursday (Weekly 2x Payout) aur 1st / 15th Monthly Settlement',
+  minPayoutInr: 500,
+  holdPeriodHours: 48,
+  payoutMode: 'Direct UPI / GPay / Bank Transfer (0% Platform Fee)',
+  adminUpi: 'takkar.puneet123-2@okicici',
+  rules: [
+    'Client payment verify hone ke 48 hours (2 din) baad commission Pending se Approved status me aata hai.',
+    'Minimum payout ₹500 hai — ₹500+ Approved balance hone par next Monday/Thursday ko automatic UPI payout hota hai.',
+    'Har agent ko apna unique referral link (?ref=AGENT_ID) milta hai + manual UTR/Lead submission bhi available hai.',
+    'Fake ya duplicate profile/payment par commission reject kiya jayega.',
+  ],
+};
+
+app.get('/api/agent/rates', (_req, res) => {
+  res.json({ ok: true, rates: AGENT_RATE_LIST, payoutSchedule: PAYOUT_SCHEDULE });
+});
+
+app.post('/api/agent/login', (req, res) => {
+  const { userId, password } = req.body || {};
+  const id = String(userId || '').trim();
+  const pw = String(password || '');
+  if (!id || !pw) return res.status(400).json({ ok: false, error: 'User ID and Password required' });
+  const store = loadAgentStore();
+  const agent = store.agents.find((a) => a.id.toLowerCase() === id.toLowerCase() && a.status === 'active');
+  const pwHash = crypto.createHash('sha256').update(pw).digest('hex');
+  if (!agent || agent.passwordHash !== pwHash) {
+    return res.status(401).json({ ok: false, error: 'Invalid Agent User ID or Password' });
+  }
+  const token = signAgentToken(agent.id, agent.role);
+  res.json({
+    ok: true,
+    token,
+    agent: { id: agent.id, name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
+    rates: AGENT_RATE_LIST,
+    payoutSchedule: PAYOUT_SCHEDULE,
+  });
+});
+
+app.get('/api/agent/dashboard', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized — please sign in' });
+  const store = loadAgentStore();
+  const me = store.agents.find((a) => a.id === auth.id);
+  if (!me) return res.status(401).json({ ok: false, error: 'Agent not found' });
+  const visibleLeads = auth.role === 'admin' ? store.leads : store.leads.filter((l) => l.agentId === auth.id);
+  const summary = {
+    totalLeads: visibleLeads.length,
+    pendingInr: visibleLeads.filter((l) => l.status === 'pending').reduce((s, l) => s + l.commissionInr, 0),
+    approvedInr: visibleLeads.filter((l) => l.status === 'approved').reduce((s, l) => s + l.commissionInr, 0),
+    paidInr: visibleLeads.filter((l) => l.status === 'paid').reduce((s, l) => s + l.commissionInr, 0),
+  };
+  res.json({
+    ok: true,
+    agent: { id: me.id, name: me.name, role: me.role, commissionPct: me.commissionPct, upiId: me.upiId },
+    summary,
+    leads: visibleLeads,
+    agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, ...rest }) => rest) : [],
+    rates: AGENT_RATE_LIST,
+    payoutSchedule: PAYOUT_SCHEDULE,
+  });
+});
+
+app.post('/api/agent/leads', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const { clientName, clientPhone, planId, utrRef } = req.body || {};
+  const rate = AGENT_RATE_LIST.find((r) => r.planId === planId);
+  if (!clientName || !clientPhone || !rate) {
+    return res.status(400).json({ ok: false, error: 'Client Name, Phone, and valid Plan required' });
+  }
+  const store = loadAgentStore();
+  const lead = {
+    id: `LD-${Date.now().toString().slice(-6)}`,
+    agentId: auth.id,
+    clientName: String(clientName).slice(0, 80),
+    clientPhone: String(clientPhone).slice(0, 20),
+    planId: rate.planId,
+    planName: rate.name,
+    amountInr: rate.priceInr,
+    commissionInr: rate.flatBonusInr,
+    utrRef: String(utrRef || 'Pending Verification').slice(0, 60),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  store.leads.unshift(lead);
+  saveAgentStore(store);
+  res.json({ ok: true, lead });
+});
+
+app.post('/api/agent/admin/create-agent', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
+  const { userId, name, password, commissionPct, upiId } = req.body || {};
+  if (!userId || !name || !password) return res.status(400).json({ ok: false, error: 'userId, name, and password required' });
+  const store = loadAgentStore();
+  if (store.agents.some((a) => a.id.toLowerCase() === String(userId).trim().toLowerCase())) {
+    return res.status(409).json({ ok: false, error: 'Agent User ID already exists' });
+  }
+  const newAgent = {
+    id: String(userId).trim(),
+    name: String(name).trim(),
+    role: 'agent',
+    passwordHash: crypto.createHash('sha256').update(String(password)).digest('hex'),
+    commissionPct: Number(commissionPct) || 20,
+    upiId: String(upiId || '').trim(),
+    status: 'active',
+    createdAt: new Date().toISOString(),
+  };
+  store.agents.push(newAgent);
+  saveAgentStore(store);
+  const { passwordHash, ...safe } = newAgent;
+  res.json({ ok: true, agent: safe });
+});
+
+app.post('/api/agent/admin/lead-status', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
+  const { leadId, status } = req.body || {};
+  if (!['pending', 'approved', 'paid', 'rejected'].includes(status)) {
+    return res.status(400).json({ ok: false, error: 'Invalid status' });
+  }
+  const store = loadAgentStore();
+  const lead = store.leads.find((l) => l.id === leadId);
+  if (!lead) return res.status(404).json({ ok: false, error: 'Lead not found' });
+  lead.status = status;
+  saveAgentStore(store);
+  res.json({ ok: true, lead });
 });
 
 if (require.main === module) {
