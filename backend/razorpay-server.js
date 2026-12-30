@@ -1,6 +1,6 @@
 /**
  * Minimal secure Razorpay backend for Bandhan Matrimony (Node.js / Express)
- * Developer: Puneet | Support: Ghaintyaar5@gmail.com
+ * Developer: Puneet | Support: puneettakkar293@gmail.com
  *
  * Host free on Render / Railway / Vercel Functions.
  * Set these environment variables on your server (NEVER inside the mobile app):
@@ -250,7 +250,7 @@ const DEFAULT_AGENT_STORE = {
       agentCode: 'BM-PNT001',
       name: 'Puneet (Owner / Admin)',
       role: 'admin',
-      email: 'Ghaintyaar5@gmail.com',
+      email: 'puneettakkar293@gmail.com',
       phone: '+91-9999999999',
       passwordHash: crypto.createHash('sha256').update('Admin@Bandhan2026').digest('hex'),
       commissionPct: 25,
