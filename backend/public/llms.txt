@@ -1,0 +1,4 @@
+# Bandhan Matrimony
+> Trusted 18+ Indian & NRI matrimony platform.
+- Official URL: https://bandhan-matrimony.cloud.run/
+- Features: Free 18+ profile creation, community & city filters, Gold & Platinum memberships.
