@@ -203,6 +203,72 @@
         </div>
       </div>
 
+      <!-- CUSTOMER PROFILES UPLOAD & EDIT (ONLY AGENT'S OWN CUSTOMERS) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div>
+            <span class="pill ok">Live on Main Website</span>
+            <h2 style="margin-top:6px" id="cpFormTitle">Upload Customer Photo &amp; Details (Sirf Aapke Customers)</h2>
+          </div>
+          <a class="btn" href="/#matches" target="_blank" rel="noopener">View Live on Website ↗</a>
+        </div>
+        <p class="muted">Jo bhi customer pic &amp; details aap yahan upload karenge, woh turant main website (<a href="/#matches" target="_blank">bandhan-matrimony.cloud.run</a>) par dikhegi. Aap sirf apne upload kiye customers ki details edit/delete kar sakte hain.</p>
+        <form id="customerProfileForm" class="grid-2" style="margin-top:12px">
+          <input type="hidden" id="cpEditId" value="" />
+          <div>
+            <label for="cpPhoto">Customer Photo (JPG/PNG/WebP)</label>
+            <input id="cpPhoto" type="file" accept="image/*" />
+            <div id="cpPreviewWrap" style="margin-bottom:10px;display:none">
+              <img id="cpPreview" alt="Preview" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--border)" />
+            </div>
+            <label for="cpName">Customer Full Name (18+)</label>
+            <input id="cpName" placeholder="e.g. Neha Sharma" required />
+            <div class="grid-2" style="gap:10px">
+              <div><label for="cpAge">Age (18+)</label><input id="cpAge" type="number" min="18" max="80" placeholder="25" required /></div>
+              <div>
+                <label for="cpGender">Looking For / Gender</label>
+                <select id="cpGender"><option value="Bride">Bride (Female)</option><option value="Groom">Groom (Male)</option></select>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="grid-2" style="gap:10px">
+              <div>
+                <label for="cpCommunity">Community</label>
+                <select id="cpCommunity">
+                  <option value="Hindu">Hindu</option><option value="Sikh">Sikh</option><option value="Muslim">Muslim</option>
+                  <option value="Christian">Christian</option><option value="Jain">Jain</option><option value="Other">Other</option>
+                </select>
+              </div>
+              <div><label for="cpCity">City / Country</label><input id="cpCity" placeholder="e.g. Jaipur, India" required /></div>
+            </div>
+            <label for="cpRole">Profession / Job</label>
+            <input id="cpRole" placeholder="e.g. Software Engineer" required />
+            <label for="cpEdu">Education</label>
+            <input id="cpEdu" placeholder="e.g. B.Tech / MBA" />
+            <label for="cpAbout">Short Bio / Family Details</label>
+            <input id="cpAbout" placeholder="e.g. Respectful family, settled in Jaipur" />
+          </div>
+          <div style="grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary" type="submit" id="cpSubmitBtn">Upload Customer to Live Website →</button>
+            <button class="btn hidden" type="button" id="cpCancelEditBtn">Cancel Edit</button>
+          </div>
+        </form>
+        <div id="cpMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
+
+        <h3 style="margin-top:18px">My Uploaded Customers (<span id="cpCount">0</span>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Photo</th><th>Name &amp; Age</th><th>Gender / Community</th><th>City &amp; Profession</th><th>Actions (Edit / Delete)</th></tr>
+            </thead>
+            <tbody id="cpRows">
+              <tr><td colspan="5" class="muted">No customers uploaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- ADMIN ONLY SECTION -->
       <div id="adminCard" class="card hidden">
         <span class="pill err">Owner / Admin Controls</span>
@@ -358,6 +424,7 @@
       }
       renderRates(data.rates || []);
       renderRules(data.payoutSchedule);
+      loadCustomerProfiles();
     }
 
     window.setLeadStatus = async function(leadId, status) {
@@ -492,6 +559,141 @@
       document.getElementById('loginSection').classList.remove('hidden');
       document.getElementById('dashSection').classList.add('hidden');
       document.getElementById('logoutBtn').classList.add('hidden');
+    });
+
+    let cpPhotoDataUrl = '';
+    let myCustomerProfiles = [];
+
+    function compressPhoto(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 600;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = () => resolve(String(reader.result || ''));
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('cpPhoto').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      cpPhotoDataUrl = await compressPhoto(file);
+      document.getElementById('cpPreview').src = cpPhotoDataUrl;
+      document.getElementById('cpPreviewWrap').style.display = 'block';
+    });
+
+    async function loadCustomerProfiles() {
+      if (!authToken) return;
+      const res = await fetch('/api/agent/profiles', { headers: { Authorization: 'Bearer ' + authToken } });
+      const data = await res.json();
+      myCustomerProfiles = Array.isArray(data.profiles) ? data.profiles : [];
+      document.getElementById('cpCount').textContent = String(myCustomerProfiles.length);
+      document.getElementById('cpRows').innerHTML = myCustomerProfiles.length
+        ? myCustomerProfiles.map((p) => `
+          <tr>
+            <td>${p.photoDataUrl ? `<img src="${p.photoDataUrl}" alt="${p.name}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--border)" />` : '<span class="muted">No Photo</span>'}</td>
+            <td><strong>${p.name}</strong><br><span class="muted">${p.age} yrs</span></td>
+            <td>${p.gender} · ${p.community}<br><span class="pill ok">${p.agentCode}</span></td>
+            <td>${p.city}<br><span class="muted">${p.role}${p.education ? ' · ' + p.education : ''}</span></td>
+            <td>
+              <button class="btn" style="padding:5px 10px;font-size:0.78rem" onclick="startEditProfile('${p.id}')">Edit</button>
+              <button class="btn" style="padding:5px 10px;font-size:0.78rem;color:#b91c1c" onclick="deleteCustomerProfile('${p.id}')">Delete</button>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="muted">No customers uploaded yet. Upload your first customer above!</td></tr>';
+    }
+
+    function resetCpForm() {
+      document.getElementById('cpEditId').value = '';
+      document.getElementById('customerProfileForm').reset();
+      cpPhotoDataUrl = '';
+      document.getElementById('cpPreviewWrap').style.display = 'none';
+      document.getElementById('cpFormTitle').textContent = 'Upload Customer Photo & Details (Sirf Aapke Customers)';
+      document.getElementById('cpSubmitBtn').textContent = 'Upload Customer to Live Website →';
+      document.getElementById('cpCancelEditBtn').classList.add('hidden');
+    }
+
+    window.startEditProfile = function(id) {
+      const p = myCustomerProfiles.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('cpEditId').value = p.id;
+      document.getElementById('cpName').value = p.name;
+      document.getElementById('cpAge').value = p.age;
+      document.getElementById('cpGender').value = p.gender;
+      document.getElementById('cpCommunity').value = p.community;
+      document.getElementById('cpCity').value = p.city;
+      document.getElementById('cpRole').value = p.role;
+      document.getElementById('cpEdu').value = p.education || '';
+      document.getElementById('cpAbout').value = p.about || '';
+      cpPhotoDataUrl = '';
+      if (p.photoDataUrl) {
+        document.getElementById('cpPreview').src = p.photoDataUrl;
+        document.getElementById('cpPreviewWrap').style.display = 'block';
+      } else {
+        document.getElementById('cpPreviewWrap').style.display = 'none';
+      }
+      document.getElementById('cpFormTitle').textContent = `Edit Customer: ${p.name}`;
+      document.getElementById('cpSubmitBtn').textContent = 'Save Customer Changes →';
+      document.getElementById('cpCancelEditBtn').classList.remove('hidden');
+      document.getElementById('customerProfileForm').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.deleteCustomerProfile = async function(id) {
+      await fetch(`/api/agent/profiles/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + authToken },
+      });
+      loadCustomerProfiles();
+    };
+
+    document.getElementById('cpCancelEditBtn').addEventListener('click', resetCpForm);
+
+    document.getElementById('customerProfileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('cpMsg');
+      const editId = document.getElementById('cpEditId').value.trim();
+      const payload = {
+        name: document.getElementById('cpName').value.trim(),
+        age: Number(document.getElementById('cpAge').value),
+        gender: document.getElementById('cpGender').value,
+        community: document.getElementById('cpCommunity').value,
+        city: document.getElementById('cpCity').value.trim(),
+        role: document.getElementById('cpRole').value.trim(),
+        education: document.getElementById('cpEdu').value.trim(),
+        about: document.getElementById('cpAbout').value.trim(),
+      };
+      if (cpPhotoDataUrl) payload.photoDataUrl = cpPhotoDataUrl;
+      const url = editId ? `/api/agent/profiles/${encodeURIComponent(editId)}` : '/api/agent/profiles';
+      const method = editId ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.style.color = '#047857';
+        msg.textContent = editId
+          ? `✓ Customer "${data.profile.name}" updated live on website!`
+          : `✓ Customer "${data.profile.name}" uploaded & live on Bandhan Matrimony!`;
+        resetCpForm();
+        loadCustomerProfiles();
+      } else {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Failed to save customer';
+      }
     });
 
     loadPublicRates();

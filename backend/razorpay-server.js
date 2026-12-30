@@ -35,7 +35,7 @@ app.use(
     origin: process.env.ALLOWED_ORIGIN ? process.env.ALLOWED_ORIGIN.split(',') : '*',
   }),
 );
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PLAN_AMOUNTS_PAISE = {
@@ -270,6 +270,7 @@ const DEFAULT_AGENT_STORE = {
   ],
   leads: [],
   withdrawals: [],
+  profiles: [],
 };
 
 function generateUniqueAgentCode(agents) {
@@ -286,6 +287,7 @@ function loadAgentStore() {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.agents) && Array.isArray(parsed.leads)) {
       if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
+      if (!Array.isArray(parsed.profiles)) parsed.profiles = [];
       return parsed;
     }
   } catch {}
@@ -519,6 +521,100 @@ app.post('/api/agent/admin/lead-status', (req, res) => {
   lead.status = status;
   saveAgentStore(store);
   res.json({ ok: true, lead });
+});
+
+// Public endpoint: main website fetches all agent-uploaded customer profiles
+app.get('/api/profiles', (_req, res) => {
+  const store = loadAgentStore();
+  res.json({ ok: true, profiles: store.profiles });
+});
+
+// Agent-only: list ONLY this agent's uploaded customer profiles (admin sees all)
+app.get('/api/agent/profiles', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const store = loadAgentStore();
+  const list = auth.role === 'admin' ? store.profiles : store.profiles.filter((p) => p.agentId === auth.id);
+  res.json({ ok: true, profiles: list });
+});
+
+// Agent-only: upload a new customer profile (photo + details) -> shows live on main website
+app.post('/api/agent/profiles', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const { name, age, gender, community, city, role, education, about, photoDataUrl } = req.body || {};
+  const numAge = Number(age);
+  if (!name || !Number.isFinite(numAge) || numAge < 18 || !city || !role) {
+    return res.status(400).json({ ok: false, error: 'Name, Age (18+), City, and Profession are required' });
+  }
+  const safePhoto = typeof photoDataUrl === 'string' && photoDataUrl.startsWith('data:image/') ? photoDataUrl.slice(0, 1500000) : '';
+  const store = loadAgentStore();
+  const me = store.agents.find((a) => a.id === auth.id);
+  const profile = {
+    id: `bm-ag-${Date.now()}`,
+    agentId: auth.id,
+    agentCode: me?.agentCode || 'BM-' + auth.id.toUpperCase(),
+    name: String(name).trim().slice(0, 80),
+    age: numAge,
+    gender: gender === 'Groom' ? 'Groom' : 'Bride',
+    community: String(community || 'Hindu').slice(0, 40),
+    city: String(city).trim().slice(0, 80),
+    role: String(role).trim().slice(0, 80),
+    education: String(education || '').trim().slice(0, 80),
+    about: String(about || '').trim().slice(0, 240),
+    photoDataUrl: safePhoto,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  store.profiles.unshift(profile);
+  saveAgentStore(store);
+  res.json({ ok: true, profile });
+});
+
+// Agent-only: edit ONLY own customer profile (admin can edit any)
+app.put('/api/agent/profiles/:id', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const store = loadAgentStore();
+  const profile = store.profiles.find((p) => p.id === req.params.id);
+  if (!profile) return res.status(404).json({ ok: false, error: 'Customer profile not found' });
+  if (auth.role !== 'admin' && profile.agentId !== auth.id) {
+    return res.status(403).json({ ok: false, error: 'Access denied: aap sirf apne customer ki details edit kar sakte hain' });
+  }
+  const { name, age, gender, community, city, role, education, about, photoDataUrl } = req.body || {};
+  if (name) profile.name = String(name).trim().slice(0, 80);
+  if (age !== undefined) {
+    const numAge = Number(age);
+    if (!Number.isFinite(numAge) || numAge < 18) return res.status(400).json({ ok: false, error: 'Age must be 18+' });
+    profile.age = numAge;
+  }
+  if (gender === 'Bride' || gender === 'Groom') profile.gender = gender;
+  if (community) profile.community = String(community).slice(0, 40);
+  if (city) profile.city = String(city).trim().slice(0, 80);
+  if (role) profile.role = String(role).trim().slice(0, 80);
+  if (education !== undefined) profile.education = String(education).trim().slice(0, 80);
+  if (about !== undefined) profile.about = String(about).trim().slice(0, 240);
+  if (typeof photoDataUrl === 'string' && photoDataUrl.startsWith('data:image/')) {
+    profile.photoDataUrl = photoDataUrl.slice(0, 1500000);
+  }
+  profile.updatedAt = new Date().toISOString();
+  saveAgentStore(store);
+  res.json({ ok: true, profile });
+});
+
+// Agent-only: delete ONLY own customer profile
+app.delete('/api/agent/profiles/:id', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const store = loadAgentStore();
+  const idx = store.profiles.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ ok: false, error: 'Customer profile not found' });
+  if (auth.role !== 'admin' && store.profiles[idx].agentId !== auth.id) {
+    return res.status(403).json({ ok: false, error: 'Access denied: sirf apna customer delete kar sakte hain' });
+  }
+  store.profiles.splice(idx, 1);
+  saveAgentStore(store);
+  res.json({ ok: true });
 });
 
 if (require.main === module) {

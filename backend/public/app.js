@@ -19,6 +19,7 @@
   } catch {
     userProfiles = [];
   }
+  let agentProfiles = [];
   const interests = new Set();
   let serverHealth = { razorpayConfigured: false, upiId: 'takkar.puneet123-2@okicici' };
 
@@ -35,10 +36,10 @@
     const gender = $('f-gender').value;
     const comm = $('f-community').value;
     const q = $('f-search').value.trim().toLowerCase();
-    const all = [...userProfiles, ...SAMPLE_PROFILES].filter((p) => {
+    const all = [...agentProfiles, ...userProfiles, ...SAMPLE_PROFILES].filter((p) => {
       if (gender !== 'All' && p.gender !== gender) return false;
       if (comm !== 'All' && p.community !== comm) return false;
-      if (q && !`${p.name} ${p.city} ${p.role} ${p.community}`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.name} ${p.city} ${p.role} ${p.community} ${p.education || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -50,15 +51,21 @@
 
     grid.innerHTML = all.map((p) => {
       const sent = interests.has(p.id);
+      const photoHtml = p.photoDataUrl
+        ? `<img src="${esc(p.photoDataUrl)}" alt="${esc(p.name)}" style="width:100%;height:210px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border)" />`
+        : '';
       return `
         <article class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          ${photoHtml}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="pill">${esc(p.gender)} • ${esc(p.age)} yrs</span>
             <span class="pill ok">${esc(p.community)}</span>
           </div>
           <h3 style="margin:10px 0 4px">${esc(p.name)}</h3>
-          <div class="muted">${esc(p.role)}</div>
-          <div class="muted" style="font-size:0.84rem;margin-bottom:12px">${esc(p.city)}</div>
+          <div class="muted">${esc(p.role)}${p.education ? ` · ${esc(p.education)}` : ''}</div>
+          <div class="muted" style="font-size:0.84rem;margin-bottom:8px">${esc(p.city)}</div>
+          ${p.about ? `<div class="muted" style="font-size:0.82rem;margin-bottom:10px">${esc(p.about)}</div>` : ''}
+          ${p.agentCode ? `<div style="margin-bottom:10px"><span class="pill" style="background:#ffe4e6;color:#9f1239">Agent Verified (${esc(p.agentCode)})</span></div>` : ''}
           <button class="btn ${sent ? '' : 'btn-primary'}" type="button" data-interest="${esc(p.id)}">
             ${sent ? '✓ Interest Sent' : 'Send Interest'}
           </button>
@@ -182,6 +189,18 @@
     }
   }
 
+  async function loadAgentProfiles() {
+    try {
+      const res = await fetch('/api/profiles');
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.profiles)) {
+        agentProfiles = data.profiles;
+        renderMatches();
+      }
+    } catch {}
+  }
+
   renderMatches();
+  loadAgentProfiles();
   loadHealth();
 })();
