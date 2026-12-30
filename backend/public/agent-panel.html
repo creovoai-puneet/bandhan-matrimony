@@ -89,6 +89,7 @@
       </a>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn" href="/">← Back to Main Website</a>
+        <button class="btn btn-gold" id="navAdminBtn" type="button">Admin Login</button>
         <button class="btn btn-primary hidden" id="logoutBtn" type="button">Logout</button>
       </div>
     </div>
@@ -98,9 +99,12 @@
     <!-- LOGIN & REGISTRATION SECTION -->
     <section id="loginSection" class="grid-2">
       <div class="card">
-        <span class="pill">Authorized Partner Portal</span>
-        <h1 style="margin-top:8px;font-size:1.45rem">Agent Sign In (Code + User ID + Password)</h1>
-        <p class="muted">Enter your <strong>Unique Agent Code</strong>, User ID, and Password to open your dashboard. Access is blocked without a valid Agent Code.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn btn-primary" id="tabAgentLogin" type="button" style="padding:6px 12px;font-size:0.8rem">Agent Login</button>
+          <button class="btn" id="tabAdminLogin" type="button" style="padding:6px 12px;font-size:0.8rem">Admin Option (Owner Login)</button>
+        </div>
+        <h1 style="margin-top:4px;font-size:1.4rem" id="loginCardTitle">Agent Sign In (Code + User ID + Password)</h1>
+        <p class="muted" id="loginCardSub">Enter your <strong>Unique Agent Code</strong>, User ID, and Password to open your dashboard. Access is blocked without a valid Agent Code.</p>
 
         <form id="loginForm" style="margin-top:14px">
           <label for="loginCode">Unique Agent Code (Required)</label>
@@ -110,6 +114,14 @@
           <label for="loginPw">Password</label>
           <input id="loginPw" type="password" placeholder="Enter your password" required />
           <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Sign In to Agent Panel →</button>
+        </form>
+
+        <form id="adminLoginForm" class="hidden" style="margin-top:14px">
+          <label for="admId">Admin User ID</label>
+          <input id="admId" placeholder="e.g. puneet-admin" required />
+          <label for="admPw">Admin Password</label>
+          <input id="admPw" type="password" placeholder="Enter admin password" required />
+          <button class="btn btn-gold" type="submit" style="width:100%;justify-content:center">Sign In as Admin (Approve Agents &amp; View Docs) →</button>
         </form>
 
         <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -569,14 +581,15 @@
       if (isAdmin) {
         adminCard.classList.remove('hidden');
         const apps = data.applications || [];
+        window.__adminApps = apps;
         document.getElementById('appListRows').innerHTML = apps.length
           ? apps.map((ap) => `
             <tr>
               <td><strong>${ap.id}</strong></td>
-              <td>${ap.name}<br><span class="muted">${ap.city || ''}</span></td>
+              <td>${ap.agentPhotoDataUrl ? `<img src="${ap.agentPhotoDataUrl}" alt="${ap.name}" style="width:36px;height:36px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:6px;border:1px solid var(--border)" />` : ''}<strong>${ap.name}</strong><br><span class="muted">${ap.city || ''}</span></td>
               <td><strong>${ap.userId}</strong><br><span class="muted">${ap.email || ''} · ${ap.phone}</span></td>
               <td>${ap.idDocType}<br><span class="muted">${ap.idDocNumber}</span></td>
-              <td>${ap.idDocDataUrl ? `<a class="btn" style="padding:4px 8px;font-size:0.75rem" href="${ap.idDocDataUrl}" target="_blank" rel="noopener">View Doc</a>` : '—'}</td>
+              <td><button class="btn" style="padding:4px 8px;font-size:0.75rem" type="button" onclick="openDocModal('${ap.id}')">View Doc &amp; Photo</button></td>
               <td><span class="pill ${ap.status === 'approved' ? 'ok' : ap.status === 'rejected' ? 'err' : ''}">${ap.status.toUpperCase()}</span>${ap.assignedCode ? `<br><span class="pill ok">${ap.assignedCode}</span>` : ''}</td>
               <td>${ap.status === 'pending'
                 ? `<button class="btn btn-primary" style="padding:4px 8px;font-size:0.75rem" onclick="reviewApp('${ap.id}','approve')">Approve &amp; Add Agent</button>
@@ -585,7 +598,7 @@
             </tr>`).join('')
           : '<tr><td colspan="7" class="muted">No pending applications.</td></tr>';
         document.getElementById('agentListRows').innerHTML = (data.agents || []).map((a) => `
-          <tr><td><span class="pill ok">${a.agentCode || '—'}</span></td><td><strong>${a.id}</strong></td><td>${a.name}</td><td class="muted">${a.email || '—'}<br>${a.phone || '—'}</td><td>${a.commissionPct}%</td><td>${a.upiId || '—'}</td></tr>
+          <tr><td><span class="pill ok">${a.agentCode || '—'}</span></td><td><strong>${a.id}</strong></td><td>${a.agentPhotoDataUrl ? `<img src="${a.agentPhotoDataUrl}" alt="${a.name}" style="width:28px;height:28px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px" />` : ''}${a.name}</td><td class="muted">${a.email || '—'}<br>${a.phone || '—'}</td><td>${a.commissionPct}%</td><td>${a.upiId || '—'}</td></tr>
         `).join('');
         const ntfs = data.notifications || [];
         document.getElementById('ntfRows').innerHTML = ntfs.length
@@ -598,6 +611,74 @@
       renderRules(data.payoutSchedule);
       loadCustomerProfiles();
     }
+
+    window.openDocModal = function(appId) {
+      const ap = (window.__adminApps || []).find((x) => x.id === appId);
+      if (!ap) return;
+      document.getElementById('dmTitle').textContent = `KYC & Photo: ${ap.name} (${ap.userId})`;
+      document.getElementById('dmMeta').textContent = `Email: ${ap.email} · Phone: ${ap.phone} · City: ${ap.city} · Doc: ${ap.idDocType} (${ap.idDocNumber}) · Status: ${ap.status.toUpperCase()}`;
+      document.getElementById('dmPhoto').src = ap.agentPhotoDataUrl || '/assets/logo.webp';
+      const docWrap = document.getElementById('dmDocWrap');
+      if (ap.idDocDataUrl && ap.idDocDataUrl.startsWith('data:image/')) {
+        docWrap.innerHTML = `<img src="${ap.idDocDataUrl}" alt="KYC Document" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:#fff" />`;
+      } else if (ap.idDocDataUrl) {
+        docWrap.innerHTML = `<iframe src="${ap.idDocDataUrl}" style="width:100%;height:260px;border:1px solid var(--border);border-radius:10px"></iframe>`;
+      } else {
+        docWrap.innerHTML = '<div class="muted">No document uploaded.</div>';
+      }
+      document.getElementById('dmActions').innerHTML = ap.status === 'pending'
+        ? `<button class="btn btn-primary" type="button" onclick="document.getElementById('docModal').classList.add('hidden');reviewApp('${ap.id}','approve')">✓ Approve &amp; Add Agent</button>
+           <button class="btn" type="button" style="color:#b91c1c" onclick="document.getElementById('docModal').classList.add('hidden');reviewApp('${ap.id}','reject')">✕ Reject</button>`
+        : `<span class="pill ok">Status: ${ap.status.toUpperCase()} ${ap.assignedCode || ''}</span>`;
+      document.getElementById('docModal').classList.remove('hidden');
+    };
+
+    function switchLoginTab(mode) {
+      const isAdminTab = mode === 'admin';
+      document.getElementById('loginForm').classList.toggle('hidden', isAdminTab);
+      document.getElementById('adminLoginForm').classList.toggle('hidden', !isAdminTab);
+      document.getElementById('tabAgentLogin').className = isAdminTab ? 'btn' : 'btn btn-primary';
+      document.getElementById('tabAdminLogin').className = isAdminTab ? 'btn btn-gold' : 'btn';
+      document.getElementById('loginCardTitle').textContent = isAdminTab
+        ? 'Admin Option (Approve Agents & View Documents)'
+        : 'Agent Sign In (Code + User ID + Password)';
+      document.getElementById('loginCardSub').textContent = isAdminTab
+        ? 'Sign in with your Admin User ID and Password to review Agent Photos, KYC Documents, and approve new Agents.'
+        : 'Enter your Unique Agent Code, User ID, and Password to open your dashboard. Access is blocked without a valid Agent Code.';
+      document.getElementById('loginMsg').textContent = '';
+    }
+
+    document.getElementById('tabAgentLogin').addEventListener('click', () => switchLoginTab('agent'));
+    document.getElementById('tabAdminLogin').addEventListener('click', () => switchLoginTab('admin'));
+    document.getElementById('navAdminBtn').addEventListener('click', () => {
+      switchLoginTab('admin');
+      document.getElementById('loginSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('loginMsg');
+      msg.style.color = '#6e565c';
+      msg.textContent = 'Signing in as Admin...';
+      const res = await fetch('/api/agent/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: document.getElementById('admId').value.trim(),
+          password: document.getElementById('admPw').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Admin login failed';
+        return;
+      }
+      authToken = data.token;
+      localStorage.setItem('bandhan_agent_token', authToken);
+      msg.textContent = '';
+      loadDashboard();
+    });
 
     document.getElementById('toggleForgotBtn').addEventListener('click', () => {
       document.getElementById('forgotBox').classList.toggle('hidden');
