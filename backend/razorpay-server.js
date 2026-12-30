@@ -247,6 +247,7 @@ const DEFAULT_AGENT_STORE = {
   agents: [
     {
       id: 'puneet-admin',
+      agentCode: 'BM-PNT001',
       name: 'Puneet (Owner / Admin)',
       role: 'admin',
       passwordHash: crypto.createHash('sha256').update('Admin@Bandhan2026').digest('hex'),
@@ -257,6 +258,7 @@ const DEFAULT_AGENT_STORE = {
     },
     {
       id: 'agent101',
+      agentCode: 'BM-AG101',
       name: 'Starter Agent 101',
       role: 'agent',
       passwordHash: crypto.createHash('sha256').update('Bandhan@2026').digest('hex'),
@@ -268,6 +270,14 @@ const DEFAULT_AGENT_STORE = {
   ],
   leads: [],
 };
+
+function generateUniqueAgentCode(agents) {
+  let code;
+  do {
+    code = 'BM-' + crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
+  } while (agents.some((a) => (a.agentCode || '').toUpperCase() === code));
+  return code;
+}
 
 function loadAgentStore() {
   try {
@@ -346,7 +356,7 @@ app.post('/api/agent/login', (req, res) => {
   res.json({
     ok: true,
     token,
-    agent: { id: agent.id, name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
+    agent: { id: agent.id, agentCode: agent.agentCode || 'BM-' + agent.id.toUpperCase(), name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
@@ -367,7 +377,7 @@ app.get('/api/agent/dashboard', (req, res) => {
   };
   res.json({
     ok: true,
-    agent: { id: me.id, name: me.name, role: me.role, commissionPct: me.commissionPct, upiId: me.upiId },
+    agent: { id: me.id, agentCode: me.agentCode || 'BM-' + me.id.toUpperCase(), name: me.name, role: me.role, commissionPct: me.commissionPct, upiId: me.upiId },
     summary,
     leads: visibleLeads,
     agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, ...rest }) => rest) : [],
@@ -385,9 +395,11 @@ app.post('/api/agent/leads', (req, res) => {
     return res.status(400).json({ ok: false, error: 'Client Name, Phone, and valid Plan required' });
   }
   const store = loadAgentStore();
+  const me = store.agents.find((a) => a.id === auth.id);
   const lead = {
     id: `LD-${Date.now().toString().slice(-6)}`,
     agentId: auth.id,
+    agentCode: me?.agentCode || 'BM-' + auth.id.toUpperCase(),
     clientName: String(clientName).slice(0, 80),
     clientPhone: String(clientPhone).slice(0, 20),
     planId: rate.planId,
@@ -406,14 +418,20 @@ app.post('/api/agent/leads', (req, res) => {
 app.post('/api/agent/admin/create-agent', (req, res) => {
   const auth = verifyAgentToken(req);
   if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
-  const { userId, name, password, commissionPct, upiId } = req.body || {};
+  const { userId, name, password, commissionPct, upiId, agentCode } = req.body || {};
   if (!userId || !name || !password) return res.status(400).json({ ok: false, error: 'userId, name, and password required' });
   const store = loadAgentStore();
   if (store.agents.some((a) => a.id.toLowerCase() === String(userId).trim().toLowerCase())) {
     return res.status(409).json({ ok: false, error: 'Agent User ID already exists' });
   }
+  const requestedCode = String(agentCode || '').trim().toUpperCase();
+  if (requestedCode && store.agents.some((a) => (a.agentCode || '').toUpperCase() === requestedCode)) {
+    return res.status(409).json({ ok: false, error: 'Agent Code already assigned to another agent' });
+  }
+  const finalCode = requestedCode || generateUniqueAgentCode(store.agents);
   const newAgent = {
     id: String(userId).trim(),
+    agentCode: finalCode,
     name: String(name).trim(),
     role: 'agent',
     passwordHash: crypto.createHash('sha256').update(String(password)).digest('hex'),
