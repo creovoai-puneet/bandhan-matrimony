@@ -269,6 +269,7 @@ const DEFAULT_AGENT_STORE = {
     },
   ],
   leads: [],
+  withdrawals: [],
 };
 
 function generateUniqueAgentCode(agents) {
@@ -283,7 +284,10 @@ function loadAgentStore() {
   try {
     const raw = fs.readFileSync(AGENT_STORE_FILE, 'utf8');
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.agents) && Array.isArray(parsed.leads)) return parsed;
+    if (Array.isArray(parsed.agents) && Array.isArray(parsed.leads)) {
+      if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
+      return parsed;
+    }
   } catch {}
   return JSON.parse(JSON.stringify(DEFAULT_AGENT_STORE));
 }
@@ -342,21 +346,24 @@ app.get('/api/agent/rates', (_req, res) => {
 });
 
 app.post('/api/agent/login', (req, res) => {
-  const { userId, password } = req.body || {};
+  const { userId, password, agentCode } = req.body || {};
   const id = String(userId || '').trim();
   const pw = String(password || '');
-  if (!id || !pw) return res.status(400).json({ ok: false, error: 'User ID and Password required' });
+  const code = String(agentCode || '').trim().toUpperCase();
+  if (!id || !pw || !code) {
+    return res.status(400).json({ ok: false, error: 'Agent Code, User ID, and Password all 3 are required' });
+  }
   const store = loadAgentStore();
   const agent = store.agents.find((a) => a.id.toLowerCase() === id.toLowerCase() && a.status === 'active');
   const pwHash = crypto.createHash('sha256').update(pw).digest('hex');
-  if (!agent || agent.passwordHash !== pwHash) {
-    return res.status(401).json({ ok: false, error: 'Invalid Agent User ID or Password' });
+  if (!agent || agent.passwordHash !== pwHash || (agent.agentCode || '').toUpperCase() !== code) {
+    return res.status(401).json({ ok: false, error: 'Invalid Agent Code, User ID, or Password' });
   }
   const token = signAgentToken(agent.id, agent.role);
   res.json({
     ok: true,
     token,
-    agent: { id: agent.id, agentCode: agent.agentCode || 'BM-' + agent.id.toUpperCase(), name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
+    agent: { id: agent.id, agentCode: agent.agentCode, name: agent.name, role: agent.role, commissionPct: agent.commissionPct, upiId: agent.upiId },
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
@@ -369,21 +376,74 @@ app.get('/api/agent/dashboard', (req, res) => {
   const me = store.agents.find((a) => a.id === auth.id);
   if (!me) return res.status(401).json({ ok: false, error: 'Agent not found' });
   const visibleLeads = auth.role === 'admin' ? store.leads : store.leads.filter((l) => l.agentId === auth.id);
+  const visibleWithdrawals = auth.role === 'admin' ? store.withdrawals : store.withdrawals.filter((w) => w.agentId === auth.id);
+  const myApproved = store.leads.filter((l) => l.agentId === auth.id && l.status === 'approved').reduce((s, l) => s + l.commissionInr, 0);
+  const myWithdrawnOrRequested = store.withdrawals.filter((w) => w.agentId === auth.id && w.status !== 'rejected').reduce((s, w) => s + w.amountInr, 0);
   const summary = {
     totalLeads: visibleLeads.length,
     pendingInr: visibleLeads.filter((l) => l.status === 'pending').reduce((s, l) => s + l.commissionInr, 0),
     approvedInr: visibleLeads.filter((l) => l.status === 'approved').reduce((s, l) => s + l.commissionInr, 0),
     paidInr: visibleLeads.filter((l) => l.status === 'paid').reduce((s, l) => s + l.commissionInr, 0),
+    withdrawableInr: Math.max(0, myApproved - myWithdrawnOrRequested),
+    totalWithdrawnInr: visibleWithdrawals.filter((w) => w.status === 'paid').reduce((s, w) => s + w.amountInr, 0),
   };
   res.json({
     ok: true,
     agent: { id: me.id, agentCode: me.agentCode || 'BM-' + me.id.toUpperCase(), name: me.name, role: me.role, commissionPct: me.commissionPct, upiId: me.upiId },
     summary,
     leads: visibleLeads,
+    withdrawals: visibleWithdrawals,
     agents: auth.role === 'admin' ? store.agents.map(({ passwordHash, ...rest }) => rest) : [],
     rates: AGENT_RATE_LIST,
     payoutSchedule: PAYOUT_SCHEDULE,
   });
+});
+
+app.post('/api/agent/withdraw', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  const { amountInr, upiId } = req.body || {};
+  const amt = Number(amountInr);
+  if (!Number.isFinite(amt) || amt < 500) {
+    return res.status(400).json({ ok: false, error: 'Minimum withdrawal is ₹500' });
+  }
+  const store = loadAgentStore();
+  const me = store.agents.find((a) => a.id === auth.id);
+  const myApproved = store.leads.filter((l) => l.agentId === auth.id && l.status === 'approved').reduce((s, l) => s + l.commissionInr, 0);
+  const myUsed = store.withdrawals.filter((w) => w.agentId === auth.id && w.status !== 'rejected').reduce((s, w) => s + w.amountInr, 0);
+  const available = Math.max(0, myApproved - myUsed);
+  if (amt > available) {
+    return res.status(400).json({ ok: false, error: `Insufficient approved balance (Available: ₹${available})` });
+  }
+  const wd = {
+    id: `WD-${Date.now().toString().slice(-6)}`,
+    agentId: auth.id,
+    agentCode: me?.agentCode || 'BM-' + auth.id.toUpperCase(),
+    amountInr: amt,
+    upiId: String(upiId || me?.upiId || '').trim() || 'Not provided',
+    status: 'requested',
+    payoutUtr: 'Pending (Next Mon/Thu Cycle)',
+    createdAt: new Date().toISOString(),
+  };
+  store.withdrawals.unshift(wd);
+  saveAgentStore(store);
+  res.json({ ok: true, withdrawal: wd });
+});
+
+app.post('/api/agent/admin/withdraw-status', (req, res) => {
+  const auth = verifyAgentToken(req);
+  if (!auth || auth.role !== 'admin') return res.status(403).json({ ok: false, error: 'Admin access required' });
+  const { withdrawalId, status, payoutUtr } = req.body || {};
+  if (!['requested', 'paid', 'rejected'].includes(status)) {
+    return res.status(400).json({ ok: false, error: 'Invalid status' });
+  }
+  const store = loadAgentStore();
+  const wd = store.withdrawals.find((w) => w.id === withdrawalId);
+  if (!wd) return res.status(404).json({ ok: false, error: 'Withdrawal not found' });
+  wd.status = status;
+  if (payoutUtr) wd.payoutUtr = String(payoutUtr).slice(0, 60);
+  saveAgentStore(store);
+  res.json({ ok: true, withdrawal: wd });
 });
 
 app.post('/api/agent/leads', (req, res) => {

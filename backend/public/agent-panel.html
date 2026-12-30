@@ -77,9 +77,11 @@
     <section id="loginSection" class="grid-2">
       <div class="card">
         <span class="pill">Authorized Partner Portal</span>
-        <h1 style="margin-top:8px;font-size:1.5rem">Agent Login (User ID &amp; Password)</h1>
-        <p class="muted">Apna Agent User ID aur Password daal kar commission, leads, aur payout status dekhein.</p>
+        <h1 style="margin-top:8px;font-size:1.5rem">Agent Login (Code + User ID + Password)</h1>
+        <p class="muted">Apna <strong>Unique Agent Code</strong>, User ID aur Password daal kar panel open karein. Bina code ke panel open nahi hoga.</p>
         <form id="loginForm" style="margin-top:14px">
+          <label for="loginCode">Unique Agent Code (Required)</label>
+          <input id="loginCode" placeholder="e.g. BM-AG101" required />
           <label for="loginId">Agent User ID</label>
           <input id="loginId" placeholder="e.g. agent101" required />
           <label for="loginPw">Password</label>
@@ -164,6 +166,40 @@
               <tr><td colspan="9" class="muted">No leads submitted yet.</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- EARNINGS & WITHDRAWAL SECTION -->
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill ok" id="withdrawableBadge">Withdrawable: ₹0</span>
+          <h2 style="margin-top:8px">Request Withdrawal (UPI Payout)</h2>
+          <p class="muted">Minimum withdrawal <strong>₹500</strong> hai. Approved balance aate hi aap yahan se withdrawal request kar sakte hain.</p>
+          <form id="withdrawForm" style="margin-top:10px">
+            <label for="wAmt">Withdrawal Amount (₹500+)</label>
+            <input id="wAmt" type="number" min="500" placeholder="e.g. 500" required />
+            <label for="wUpi">Your UPI ID (For Payment)</label>
+            <input id="wUpi" placeholder="e.g. yourname@okicici" required />
+            <button class="btn btn-gold" type="submit" style="width:100%;justify-content:center">Request Withdrawal →</button>
+          </form>
+          <div id="withdrawMsg" class="muted" style="margin-top:8px;font-weight:600"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <h2>My Earnings &amp; Withdrawal History</h2>
+            <span class="pill" id="totalWithdrawnBadge">Paid: ₹0</span>
+          </div>
+          <div class="table-wrap" style="margin-top:10px">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Code</th><th>Amount</th><th>UPI ID</th><th>Status</th><th>UTR / Action</th></tr>
+              </thead>
+              <tbody id="withdrawRows">
+                <tr><td colspan="6" class="muted">No withdrawals requested yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -293,6 +329,24 @@
           </tr>`).join('')
         : '<tr><td colspan="9" class="muted">No leads submitted yet. Submit your first client entry above!</td></tr>';
 
+      document.getElementById('withdrawableBadge').textContent = `Withdrawable: ₹${(data.summary.withdrawableInr || 0).toLocaleString('en-IN')}`;
+      document.getElementById('totalWithdrawnBadge').textContent = `Paid: ₹${(data.summary.totalWithdrawnInr || 0).toLocaleString('en-IN')}`;
+      if (!document.getElementById('wUpi').value && data.agent.upiId) document.getElementById('wUpi').value = data.agent.upiId;
+      const wList = data.withdrawals || [];
+      document.getElementById('withdrawRows').innerHTML = wList.length
+        ? wList.map((w) => `
+          <tr>
+            <td><strong>${w.id}</strong></td>
+            <td><span class="pill ok">${w.agentCode || w.agentId}</span></td>
+            <td><strong>₹${w.amountInr}</strong></td>
+            <td class="muted">${w.upiId}</td>
+            <td><span class="pill ${w.status === 'paid' ? 'ok' : w.status === 'rejected' ? 'err' : ''}">${w.status.toUpperCase()}</span></td>
+            <td>${isAdmin && w.status === 'requested'
+              ? `<button class="btn btn-primary" style="padding:4px 8px;font-size:0.75rem" onclick="setWithdrawStatus('${w.id}','paid')">Mark Paid (UPI)</button>`
+              : `<span class="muted">${w.payoutUtr || '—'}</span>`}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" class="muted">No withdrawals requested yet.</td></tr>';
+
       const adminCard = document.getElementById('adminCard');
       if (isAdmin) {
         adminCard.classList.remove('hidden');
@@ -315,6 +369,39 @@
       loadDashboard();
     };
 
+    window.setWithdrawStatus = async function(withdrawalId, status) {
+      const payoutUtr = prompt('Enter UPI Transaction / UTR Reference (or leave default):', 'UPI-PAID-' + Date.now().toString().slice(-6)) || 'UPI-PAID';
+      await fetch('/api/agent/admin/withdraw-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        body: JSON.stringify({ withdrawalId, status, payoutUtr }),
+      });
+      loadDashboard();
+    };
+
+    document.getElementById('withdrawForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('withdrawMsg');
+      const res = await fetch('/api/agent/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        body: JSON.stringify({
+          amountInr: Number(document.getElementById('wAmt').value),
+          upiId: document.getElementById('wUpi').value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.style.color = '#047857';
+        msg.textContent = `✓ Withdrawal ${data.withdrawal.id} (₹${data.withdrawal.amountInr}) requested!`;
+        document.getElementById('wAmt').value = '';
+        loadDashboard();
+      } else {
+        msg.style.color = '#b91c1c';
+        msg.textContent = data.error || 'Withdrawal failed';
+      }
+    });
+
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('loginMsg');
@@ -323,6 +410,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          agentCode: document.getElementById('loginCode').value.trim(),
           userId: document.getElementById('loginId').value.trim(),
           password: document.getElementById('loginPw').value,
         }),
