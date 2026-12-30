@@ -134,7 +134,8 @@
     btn.addEventListener('click', async () => {
       const planId = btn.dataset.buyPlan;
       const amount = Number(btn.dataset.amount) || 1499;
-      try {
+      if (serverHealth.razorpayConfigured) {
+        try {
         const res = await fetch('/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -162,7 +163,8 @@
           rzp.open();
           return;
         }
-      } catch {}
+        } catch {}
+      }
       openUpiModal(planId, amount);
     });
   });
