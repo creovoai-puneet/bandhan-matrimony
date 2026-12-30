@@ -456,6 +456,27 @@ app.post('/api/agent/login', async (req, res) => {
   });
 });
 
+app.post('/api/agent/admin/login', (req, res) => {
+  const { userId, password } = req.body || {};
+  const id = String(userId || '').trim();
+  const pw = String(password || '');
+  if (!id || !pw) return res.status(400).json({ ok: false, error: 'Admin User ID and Password are required' });
+  const store = loadAgentStore();
+  const admin = store.agents.find((a) => a.role === 'admin' && a.id.toLowerCase() === id.toLowerCase() && a.status === 'active');
+  const pwHash = crypto.createHash('sha256').update(pw).digest('hex');
+  if (!admin || admin.passwordHash !== pwHash) {
+    return res.status(401).json({ ok: false, error: 'Invalid Admin User ID or Password' });
+  }
+  const token = signAgentToken(admin.id, admin.role);
+  res.json({
+    ok: true,
+    token,
+    agent: { id: admin.id, agentCode: admin.agentCode, name: admin.name, role: admin.role, email: admin.email, phone: admin.phone, commissionPct: admin.commissionPct, upiId: admin.upiId },
+    rates: AGENT_RATE_LIST,
+    payoutSchedule: PAYOUT_SCHEDULE,
+  });
+});
+
 app.post('/api/agent/verify-first-login', async (req, res) => {
   const { userId, agentCode, otp, newPassword } = req.body || {};
   const id = String(userId || '').trim();
@@ -602,15 +623,18 @@ app.get('/api/agent/dashboard', (req, res) => {
   });
 });
 
-// Public: New Agent Application (Requires Email, Phone, Custom Password, and KYC Document upload)
+// Public: New Agent Application (Requires Email, Phone, Custom Password, Agent Photo, and KYC Document upload)
 app.post('/api/agent/apply', async (req, res) => {
-  const { userId, name, password, email, phone, city, upiId, idDocType, idDocNumber, idDocDataUrl } = req.body || {};
+  const { userId, name, password, email, phone, city, upiId, idDocType, idDocNumber, idDocDataUrl, agentPhotoDataUrl } = req.body || {};
   const id = String(userId || '').trim();
   if (!id || !name || !password || !email || !phone || !idDocNumber) {
     return res.status(400).json({ ok: false, error: 'User ID, Name, Custom Password, Email, Phone, and Document Number are required' });
   }
   if (String(password).length < 6) {
     return res.status(400).json({ ok: false, error: 'Password must be at least 6 characters' });
+  }
+  if (typeof agentPhotoDataUrl !== 'string' || !agentPhotoDataUrl.startsWith('data:image/')) {
+    return res.status(400).json({ ok: false, error: 'Agent Profile Photo is required before submitting!' });
   }
   if (typeof idDocDataUrl !== 'string' || !idDocDataUrl.startsWith('data:')) {
     return res.status(400).json({ ok: false, error: 'KYC Document upload (Aadhaar/PAN/ID Proof) is required before submitting!' });
@@ -633,6 +657,7 @@ app.post('/api/agent/apply', async (req, res) => {
     upiId: String(upiId || '').trim().slice(0, 80),
     idDocType: String(idDocType || 'Aadhaar').slice(0, 40),
     idDocNumber: String(idDocNumber).trim().slice(0, 40),
+    agentPhotoDataUrl: agentPhotoDataUrl.slice(0, 1500000),
     idDocDataUrl: idDocDataUrl.slice(0, 1800000),
     status: 'pending',
     assignedCode: '',
@@ -643,7 +668,7 @@ app.post('/api/agent/apply', async (req, res) => {
     toEmail: appEntry.email,
     toPhone: appEntry.phone,
     subject: 'Bandhan Matrimony — Agent Application Received',
-    message: `Thank you ${appEntry.name}! Your Agent application (${appEntry.id}) & KYC documents are received and pending Admin verification.`,
+    message: `Thank you ${appEntry.name}! Your Agent application (${appEntry.id}), Photo & KYC documents are received and pending Admin verification.`,
   });
   saveAgentStore(store);
   const { passwordHash, ...safe } = appEntry;
@@ -687,6 +712,7 @@ app.post('/api/agent/admin/review-application', async (req, res) => {
     city: appEntry.city,
     idDocType: appEntry.idDocType,
     idDocNumber: appEntry.idDocNumber,
+    agentPhotoDataUrl: appEntry.agentPhotoDataUrl || '',
     firstLoginVerified: false,
     status: 'active',
     createdAt: new Date().toISOString(),
